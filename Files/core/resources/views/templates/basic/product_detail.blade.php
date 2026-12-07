@@ -1,246 +1,291 @@
-@extends($activeTemplate . 'layouts.frontend')
-@section('content')
+@extends($activeTemplate . 'layouts.marketplace')
 
-    <!-- Product Details Section Starts Here -->
-    <section class="product-details padding-top padding-bottom pos-rel">
-        <div class="container">
-            <div class="row gy-4 gy-sm-5">
-                <div class="col-lg-5">
-                    <div class="product-thumb-wrapper">
-                        <div class="sync1 owl-carousel owl-theme">
-                            <div class="thumbs">
-                                <img class="zoom_img" src="{{ getImage(getFilePath('products') . '/' . $product->thumbnail, getFilePath('products')) }}"
-                                    alt="products-details">
-                            </div>
-                            @if ($product->images != null)
-                                @foreach ($product->images as $image)
-                                    <div class="thumbs"> <img class="zoom_img"
-                                            src="{{ getImage(getFilePath('products') . '/' . $image->name, getFileSize('products')) }}"
-                                            alt="products-details"></div>
-                                @endforeach
-                            @endif
-                        </div>
-                        <div class="sync2 owl-carousel owl-theme mt-2">
-                            <div class="thumbs">
-                                <img class="zoom_img" src="{{ getImage(getFilePath('products') . '/' . $product->thumbnail, getFileSize('products')) }}"
-                                    alt="products-details">
-                            </div>
-                            @if ($product->images != null)
-                                @foreach ($product->images as $image)
-                                    <div class="thumbs">
-                                        <img src="{{ getImage(getFilePath('products') . '/' . $image->name, getFileSize('products')) }}"
-                                            alt="products-details">
-                                    </div>
-                                @endforeach
-                            @endif
-                        </div>
-                    </div>
-                </div>
-                <div class="col-lg-7">
-                    <div class="product-info-wrapper">
-                        <h3 class="title">{{ __(@$product->name) }}</h3>
-                        <div class="product-price">
-                            <span class="current-price">{{ showAmount($product->price) }}</span>
-                        </div>
-                        @if ($product->quantity > 0)
-                            <span class="custom--badge bg--success mt-3">@lang('In Stock')</span>
-                        @else
-                            <span class="custom--badge bg--danger mt-3">@lang('Out of Stock')</span>
-                        @endif
-                        <div class="add-cart-wrapper">
-                            <div class="cart-plus-minus">
-                                <div class="cart-decrease qtybutton dec"><i class="las la-minus"></i></div>
-                                <input class="cart-count" type="text" value="1" readonly>
-                                <div class="cart-increase qtybutton inc active"><i class="las la-plus"></i></div>
-                            </div>
-                            @if ($product->quantity > 0)
-                                <a class="cart--btn cmn--btn-2 bg--primary purchaseBtn" data-id="{{ $product->id }}" data-name="{{ $product->name }}"
-                                    href="javascript:void(0)">@lang('Purchase Now')</a>
-                            @endif
-                        </div>
-                        <ul class="product-meta">
-                            <li class="meta-item">
-                                <h6 class="title">@lang('Category') :</h6>
-                                <a href="{{ route('products', $product->category_id) }}">{{ __($product->category->name) }}</a>
-                            </li>
-                        @if($product->meta_keyword)
-                        <li class="meta-item">
-                            <h6 class="title">@lang('Tags') :</h6>
-                            <div>
-                                @foreach ($product->meta_keyword as $keyword)
-                                    <a href="#0">{{ $keyword }}</a>
-                                @endforeach
-                            </div>
-                        </li>
-                        @endif
-                        </ul>
-                        @if ($product->specifications)
-                            <div class="specifications mt-3">
-                                <h5 class="title">@lang('Product Full Specifications')</h5>
-                                <table class="specification-table">
-                                    <tbody>
-                                        @foreach ($product->specifications as $specification)
-                                            <tr>
-                                                <th>{{ @$specification['name'] ?? @$specification['title'] }}</th>
-                                                <td>{{ @$specification['value'] }}</td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        @endif
-                    </div>
+@section('content')
+@php
+    $galleryImages = collect([getImage(getFilePath('products') . '/' . $product->thumbnail, getFileSize('products'))]);
+    foreach ($product->images ?? [] as $img) {
+        $galleryImages->push(getImage(getFilePath('products') . '/' . $img->name, getFileSize('products')));
+    }
+    $sku      = $product->sku ?: ('BE-' . str_pad($product->id, 6, '0', STR_PAD_LEFT));
+    $variants = is_array($product->variants) && count($product->variants) ? $product->variants : ['500g', '1kg', '2kg'];
+    $oldPrice = $product->price * 1.15;
+    $savings  = $oldPrice - $product->price;
+@endphp
+
+<section class="pb-5">
+    <div class="container">
+        <!-- Page Banner -->
+        <div class="sf-shop-banner">
+            <div>
+                <h1>{{ __($product->name) }}</h1>
+                <div class="sf-breadcrumb">
+                    <a href="{{ route('marketplace.home') }}">@lang('Home')</a> / <span class="current">@lang('Product Details')</span>
                 </div>
             </div>
         </div>
-        <div class="shape shape1"><img src="{{ asset($activeTemplateTrue . 'images/shape/blob1.png') }}" alt="shape"></div>
-    </section>
 
-    <div class="product-details section-bg pb-80">
-        <div class="container">
-            <div class="product-details-wrapper">
-                <div class="description">
-                    <h3 class="mb-3">@lang('Description')</h3>
-                    @php echo @$product->description @endphp
-                </div>
-
-                <div class="mt-5">
-                    <div class="blog-details__share d-flex align-items-center flex-wrap">
-                        <ul class="social-list">
-                            <li class="social-list__item">
-                                <b>@lang('Share Now :')</b>
-                            </li>
-                            <li class="social-list__item">
-                                <a class="social-list__link flex-center facebook"
-                                    href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode(url()->current()) }}" target="_blank">
-                                    <i class="fab fa-facebook-f"></i>
-                                </a>
-                            </li>
-                            <li class="social-list__item">
-                                <a class="social-list__link flex-center twitter"
-                                    href="https://x.com/intent/tweet?text={{ __($product->name) }}&amp;url={{ urlencode(url()->current()) }}"
-                                    target="_blank">
-                                    <i class="fab fa-twitter"></i>
-                                </a>
-                            </li>
-                            <li class="social-list__item">
-                                <a class="social-list__link flex-center linkedin"
-                                    href="http://www.linkedin.com/shareArticle?mini=true&amp;url={{ urlencode(url()->current()) }}&amp;title={{ __($product->name) }}&amp;summary=@php echo strLimit(strip_tags($product->meta_description),100) @endphp"
-                                    target="_blank">
-                                    <i class="fab fa-linkedin-in"></i>
-                                </a>
-                            </li>
-                            <li class="social-list__item">
-                                <a class="social-list__link flex-center instagram"
-                                    href="https://www.instagram.com/sharer.php?u={{ urlencode(url()->current()) }}" target="_blank">
-                                    <i class="fab fa-instagram"></i>
-                                </a>
-                            </li>
-                        </ul>
+        <!-- Main Product Details Row -->
+        <div class="row g-4 g-lg-5 align-items-start">
+            <!-- Left: Vertical Thumbnails + Main Image -->
+            <div class="col-lg-5">
+                <div class="sf-pd-gallery">
+                    <div class="sf-pd-thumbs">
+                        @foreach ($galleryImages as $idx => $imgSrc)
+                            <img src="{{ $imgSrc }}" alt="{{ __($product->name) }}" class="sf-pd-thumb {{ $idx === 0 ? 'active' : '' }}" data-src="{{ $imgSrc }}">
+                        @endforeach
+                    </div>
+                    <div class="sf-pd-main-img">
+                        <img src="{{ $galleryImages->first() }}" alt="{{ __($product->name) }}" id="sfPdMainImg">
                     </div>
                 </div>
             </div>
+
+            <!-- Right: Info, Variants, Buy Now Box, Dynamic Coupons -->
+            <div class="col-lg-7">
+                <h2 class="fw-bold mb-2" style="font-size:26px;color:#16324f;">{{ __($product->name) }}</h2>
+
+                <div class="d-flex align-items-center gap-3 mb-2">
+                    <span class="text-warning" style="font-size:14px;">
+                        <i class="las la-star"></i>
+                        <span class="text-muted">0.0 (0 @lang('Reviews'))</span>
+                    </span>
+                    @if ($product->quantity > 0)
+                        <span class="sf-instock-badge"><i class="las la-check"></i> @lang('In Stock')</span>
+                    @else
+                        <span class="badge bg-danger">@lang('Out of Stock')</span>
+                    @endif
+                </div>
+
+                <div class="d-flex align-items-baseline gap-2 mb-3">
+                    <span class="fw-bold" style="font-size:24px;color:#1d4ed8;">{{ showAmount($product->price) }}</span>
+                    <span class="text-muted text-decoration-line-through" style="font-size:17px;">{{ showAmount($oldPrice) }}</span>
+                </div>
+
+                <p class="text-muted mb-3" style="font-size:14px;line-height:1.6;">
+                    {{ strLimit(strip_tags($product->description), 160) }}
+                </p>
+
+                <div class="mb-3" style="font-size:13.5px;color:#334155;">
+                    <strong>@lang('SKU') :</strong> {{ $sku }}
+                    @if($product->bv > 0)
+                        <span class="ms-3 badge bg-warning text-dark">{{ $product->bv }} BV</span>
+                    @endif
+                </div>
+
+                <!-- Dynamic Variants -->
+                @if (count($variants))
+                    <div class="mb-3">
+                        <div class="fw-semibold mb-2" style="font-size:13.5px;color:#16324f;">{{ __($product->variant_label ?: 'Select Pack') }}:</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach ($variants as $vIdx => $variant)
+                                <button type="button" class="sf-variant-pill {{ $vIdx === 0 ? 'active' : '' }}" data-variant="{{ $variant }}">
+                                    {{ $variant }}
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                <!-- Quantity + Add To Cart + Wishlist -->
+                <div class="d-flex align-items-center gap-2 flex-wrap mb-4">
+                    <div class="sf-qty-stepper" style="height:42px;padding:0 8px;">
+                        <button type="button" class="sf-qty-btn sf-qty-dec">-</button>
+                        <input type="text" class="sf-qty-input cart-count" value="1" readonly>
+                        <button type="button" class="sf-qty-btn sf-qty-inc">+</button>
+                    </div>
+
+                    @if ($product->quantity > 0)
+                        <button type="button" class="sf-pd-addcart-btn purchaseBtn" data-id="{{ $product->id }}" data-name="{{ $product->name }}">
+                            <i class="las la-shopping-cart me-2"></i> @lang('Add To Cart')
+                        </button>
+                    @endif
+
+                    <button type="button" class="sf-qv-wish-btn sf-wishlist-btn" data-id="{{ $product->id }}" style="height:42px;width:42px;">
+                        <i class="lar la-heart"></i>
+                    </button>
+                </div>
+
+                <!-- Extra Fast Shipping Dark-Green Buy Now Box -->
+                @if ($product->quantity > 0)
+                    <div class="sf-fast-ship-box mb-2 purchaseBtn" data-id="{{ $product->id }}" data-name="{{ $product->name }}" style="cursor:pointer;">
+                        <div class="sf-fast-ship-top">
+                            <span class="sf-pulse-dot"></span>
+                            <span>⚡ @lang('EXTRA FAST SHIPPING ON PREPAID ORDERS')</span>
+                        </div>
+                        <div class="sf-fast-ship-main">
+                            <div class="d-flex align-items-center gap-3 flex-wrap">
+                                <span class="fw-bold text-white" style="font-size:16px;letter-spacing:0.5px;">
+                                    @lang('BUY NOW') <span class="sf-buynow-arrow"><i class="las la-arrow-right"></i></span>
+                                </span>
+                                <div class="sf-pay-icons">
+                                    <span class="sf-pay-pill">G Pay</span>
+                                    <span class="sf-pay-pill">Pe</span>
+                                    <span class="sf-pay-pill">Paytm</span>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <div class="d-flex align-items-baseline gap-2 justify-content-end">
+                                    <span class="text-white-50 text-decoration-line-through" style="font-size:13px;">{{ showAmount($oldPrice) }}</span>
+                                    <span class="fw-bold" style="font-size:19px;color:#4ade80;">{{ showAmount($product->price) }}</span>
+                                </div>
+                                <span class="sf-save-pill">@lang('Save') {{ showAmount($savings) }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-center mb-4" style="font-size:12.5px;color:#0c5e42;">
+                        <i class="las la-check-circle"></i> @lang('86% of customers choose Pay Online for faster, hassle-free delivery')
+                    </div>
+                @endif
+
+                <!-- Dynamic Coupons Row -->
+                @if ($coupons->count())
+                    <div class="sf-coupons-row">
+                        @foreach ($coupons as $coupon)
+                            <div class="sf-coupon-card">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="sf-coupon-badge">{{ __($coupon->badge_text ?: 'SPECIAL OFFER') }}</span>
+                                    <span class="text-muted" style="font-size:10px;font-weight:600;">@lang('TAP TO COPY')</span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center gap-2">
+                                    <div>
+                                        <div class="fw-bold" style="font-size:14.5px;color:#16324f;">{{ __($coupon->title) }}</div>
+                                        <div class="text-muted" style="font-size:11.5px;">{{ __($coupon->subtitle) }}</div>
+                                    </div>
+                                    <button type="button" class="sf-coupon-code-btn" data-code="{{ $coupon->code }}">
+                                        {{ $coupon->code }} <i class="lar la-copy ms-1"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        </div>
+
+        <!-- Description & Specifications -->
+        <div class="mt-5 pt-3 border-top">
+            <ul class="nav nav-tabs mb-4" role="tablist">
+                <li class="nav-item">
+                    <button class="nav-link active fw-semibold" data-bs-toggle="tab" data-bs-target="#pdDesc" type="button">@lang('Description')</button>
+                </li>
+                @if ($product->specifications)
+                    <li class="nav-item">
+                        <button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#pdSpecs" type="button">@lang('Specifications')</button>
+                    </li>
+                @endif
+            </ul>
+            <div class="tab-content bg-white p-4 rounded-3 border">
+                <div class="tab-pane fade show active text-muted" id="pdDesc" style="line-height:1.8;">
+                    @php echo $product->description; @endphp
+                </div>
+                @if ($product->specifications)
+                    <div class="tab-pane fade" id="pdSpecs">
+                        <table class="table table-bordered mb-0">
+                            <tbody>
+                                @foreach ($product->specifications as $specification)
+                                    <tr>
+                                        <th style="width:30%;">{{ @$specification['name'] ?? @$specification['title'] }}</th>
+                                        <td>{{ @$specification['value'] }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+        </div>
+
+        <!-- Related Products -->
+        @if ($relates->count())
+            <div class="mt-5">
+                <div class="sf-section-head">
+                    <h2 class="sf-section-title">@lang('Related Products')</h2>
+                </div>
+                <div class="row row-cols-2 row-cols-md-4 g-3">
+                    @foreach ($relates->take(4) as $rel)
+                        <div class="col">
+                            @include($activeTemplate . 'partials.product_card', ['product' => $rel, 'showMeta' => true])
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+    </div>
+</section>
+
+<!-- Purchase Confirmation Modal -->
+<div class="modal fade" id="purchaseModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">@lang('Confirm Purchase')</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ route('user.purchase') }}" method="post">
+                @csrf
+                <input type="hidden" name="quantity">
+                <input type="hidden" name="product_id">
+                <div class="modal-body">
+                    <p>@lang('Are you sure you want to purchase') <strong class="p_name"></strong> (<span class="p_qty">1</span>)?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">@lang('Close')</button>
+                    <button type="submit" class="sf-btn-green">@lang('Confirm Order')</button>
+                </div>
+            </form>
         </div>
     </div>
-
-    <!-- Products Section Starts Here -->
-    <section class="product-section padding-top padding-bottom">
-        <div class="container">
-            <div class="row justify-content-center">
-                <div class="col-lg-8 col-md-10">
-                    <div class="section-header text-center">
-                        <h2 class="title">@lang('Related Products')</h2>
-                    </div>
-                </div>
-            </div>
-            <div class="product-slider owl-carousel owl-theme owl-loaded owl-drag">
-                @foreach ($relates as $product)
-                    <div class="owl-item">
-                        <div class="product-item h-100">
-                            <div class="product-thumb">
-                                <img src="{{ getImage(getFilePath('products') . '/' . $product->thumbnail, getFileSize('products')) }}" alt="products">
-                                <ul class="product-options">
-                                    <li><a class="image"
-                                            href="{{ getImage(getFilePath('products') . '/' . $product->thumbnail, getFileSize('products')) }}"><i
-                                                class="las la-expand"></i></a></li>
-                                </ul>
-                            </div>
-                            <div class="product-content">
-                                <h6 class="product-title"><a
-                                        href="{{ route('product.details', ['id' => $product->id, 'slug' => slug($product->name)]) }}">{{ __(shortDescription($product->name, 35)) }}</a>
-                                </h6>
-
-                                @if ($product->quantity >= 0)
-                                    <span class="product-availablity text--success">@lang('in stock')</span>
-                                @else
-                                    <span class="product-availablity text--danger">@lang('out stock')</span>
-                                @endif
-
-                                <div class="product-price">
-                                    <span class="current-price">{{ showAmount($product->price) }}</span>
-                                </div>
-                                <a class="add-to-cart cmn--btn-2"
-                                    href="{{ route('product.details', ['id' => $product->id, 'slug' => slug($product->name)]) }}">@lang('Details')</a>
-                            </div>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-            @if (blank($relates))
-                <span class="w-100 text-center">@lang('Related product not found')</span>
-            @endif
-        </div>
-    </section>
-    <!-- Products Section Ends Here -->
+</div>
 @endsection
 
-@push('modal')
-    <div class="modal fade" id="purchaseModal" aria-labelledby="exampleModalLabel" aria-hidden="true" tabindex="-1">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="exampleModalLabel">@lang('Purchase Confirmation')</h5>
-                    <button class="btn-close" data-bs-dismiss="modal" type="button" aria-label="Close"></button>
-                </div>
-                <form action="{{ route('user.purchase') }}" method="post">
-                    @csrf
-                    <div class="modal-body">
-                        <input name="quantity" type="hidden">
-                        <input name="product_id" type="hidden">
-                        <h6>@lang('Are you sure to buy') <span class="quantity"></span> @lang('pieces') "<span class="p_name"></span>"</h6>
-                    </div>
-                    <div class="modal-footer">
-                        <button class="btn btn--dark" data-bs-dismiss="modal" type="button">@lang('Close')</button>
-                        <button class="btn btn--base" type="submit">@lang('Purchase')</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-@endpush
-
 @push('script')
-    <script>
-        (function($) {
-            "use strict";
+<script>
+(function($) {
+    "use strict";
 
-            $('.purchaseBtn').on('click', function() {
-                var counter = $('.cart-count').val();
-                var modal = $('#purchaseModal');
-                modal.find('input[name=quantity]').val(counter);
-                modal.find('input[name=product_id]').val($(this).data('id'));
-                modal.find('.p_name').text($(this).data('name'));
-                modal.find('.quantity').text(counter);
-                modal.modal('show');
-            });
-        })(jQuery);
-    </script>
-@endpush
+    // Gallery thumbnail switch
+    $('.sf-pd-thumb').on('click', function() {
+        $('.sf-pd-thumb').removeClass('active');
+        $(this).addClass('active');
+        $('#sfPdMainImg').attr('src', $(this).data('src'));
+    });
 
-@push('style')
-    <style>
-        .variants-wrapper {
-            margin-left: 15px;
+    // Variant selection
+    $('.sf-variant-pill').on('click', function() {
+        $('.sf-variant-pill').removeClass('active');
+        $(this).addClass('active');
+    });
+
+    // Quantity stepper
+    $(document).on('click', '.sf-qty-inc', function() {
+        var $input = $(this).siblings('.sf-qty-input');
+        $input.val((parseInt($input.val(), 10) || 1) + 1);
+    });
+    $(document).on('click', '.sf-qty-dec', function() {
+        var $input = $(this).siblings('.sf-qty-input');
+        var val = parseInt($input.val(), 10) || 1;
+        if (val > 1) $input.val(val - 1);
+    });
+
+    // Coupon tap-to-copy
+    $('.sf-coupon-code-btn').on('click', function() {
+        var code = $(this).data('code');
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(code);
         }
-    </style>
+        notify('success', 'Coupon code ' + code + ' copied!');
+    });
+
+    // Purchase modal
+    $('.purchaseBtn').on('click', function() {
+        var modal = $('#purchaseModal');
+        var qty = $('.cart-count').val() || 1;
+        modal.find('.p_name').text($(this).data('name'));
+        modal.find('.p_qty').text(qty);
+        modal.find('[name=quantity]').val(qty);
+        modal.find('[name=product_id]').val($(this).data('id'));
+        new bootstrap.Modal(document.getElementById('purchaseModal')).show();
+    });
+})(jQuery);
+</script>
 @endpush

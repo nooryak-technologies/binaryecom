@@ -58,6 +58,33 @@
                             </div>
                         </div>
 
+                        <div class="form-group row">
+                            <div class="col-md-2">
+                                <label>@lang('SKU')</label>
+                            </div>
+                            <div class="col-md-10">
+                                <input class="form-control" name="sku" type="text" value="{{ old('sku') }}" placeholder="@lang('e.g. BE-000001')">
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <div class="col-md-2">
+                                <label>@lang('Variant Label')</label>
+                            </div>
+                            <div class="col-md-10">
+                                <input class="form-control" name="variant_label" type="text" value="{{ old('variant_label', 'Select Pack') }}" placeholder="@lang('e.g. Select Kg / Size')">
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <div class="col-md-2">
+                                <label>@lang('Variants (Comma Separated)')</label>
+                            </div>
+                            <div class="col-md-10">
+                                <input class="form-control" name="variants" type="text" value="{{ old('variants') }}" placeholder="@lang('e.g. 500g, 1kg, 2kg')">
+                            </div>
+                        </div>
+
                     </div>
                 </div>
             </div>

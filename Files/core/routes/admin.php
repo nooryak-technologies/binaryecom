@@ -370,6 +370,14 @@ Route::middleware('admin')->group(function () {
         Route::post('feature/{id}', 'feature')->name('feature');
     });
 
+    //Coupons
+    Route::controller('CouponController')->name('coupon.')->prefix('coupons')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/store/{id?}', 'store')->name('store');
+        Route::post('status/{id}', 'status')->name('status');
+        Route::post('delete/{id}', 'delete')->name('delete');
+    });
+
     //Order
     Route::controller('OrderController')->name('order.')->prefix('order')->group(function () {
         Route::get('/{user_id?}', 'index')->name('index');

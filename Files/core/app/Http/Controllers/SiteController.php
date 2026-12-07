@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Carbon\Carbon;
 use App\Models\Page;
 use App\Models\User;
+use App\Models\Coupon;
 use App\Models\Product;
 use App\Models\Category;
 use App\Models\Frontend;
@@ -199,17 +200,50 @@ class SiteController extends Controller
         return view('Template::maintenance', compact('pageTitle', 'maintenance'));
     }
 
-    public function products($categoryId = null)
+    public function marketplace()
     {
-        $pageTitle = "Products";
+        $pageTitle = "Marketplace";
+        $categories = Category::active()
+            ->withCount(['products' => function ($q) {
+                $q->active();
+            }])
+            ->get();
+
+        $popularProducts = Product::active()
+            ->hasCategory()
+            ->with('category')
+            ->latest()
+            ->get();
+
+        $popularItemsQuery = Product::active()->hasCategory()->with('category');
+        if (request()->category) {
+            $popularItemsQuery->where('category_id', request()->category);
+        }
+        $popularItems = $popularItemsQuery->latest()->paginate(8);
+
+        $sections    = Page::where('tempname', activeTemplate())->where('slug', 'products')->first();
+        $seoContents = @$sections->seo_content;
+        $seoImage    = @$seoContents->image ? getImage(getFilePath('seo') . '/' . @$seoContents->image, getFileSize('seo')) : null;
+
+        return view('Template::marketplace.home', compact('pageTitle', 'categories', 'popularProducts', 'popularItems', 'sections', 'seoContents', 'seoImage'));
+    }
+
+    public function marketplaceShop($categoryId = null)
+    {
+        $pageTitle = "Shop";
         $products  = Product::active()->hasCategory();
-        
-        if ($categoryId) {
-            $products = $products->where('category_id', $categoryId);
+
+        $activeCategoryId = $categoryId ?: request()->category;
+        if ($activeCategoryId) {
+            $products = $products->where('category_id', $activeCategoryId);
         }
 
         if (request()->search) {
             $products = $products->where('name', 'like', '%' . request()->search . '%');
+        }
+
+        if (request()->max_price) {
+            $products = $products->where('price', '<=', (float) request()->max_price);
         }
 
         $sort = request()->sort;
@@ -221,20 +255,82 @@ class SiteController extends Controller
             $products = $products->latest();
         }
 
+        $maxProductPrice = (int) ceil(Product::active()->max('price') ?? 1000);
         $products    = $products->with('category')->paginate(getPaginate(16));
-        $categories  = Category::active()->hasActiveProduct()->get();
+        $categories  = Category::active()->withCount(['products' => fn($q) => $q->active()])->get();
+        $categoryId  = $activeCategoryId;
         $sections    = Page::where('tempname', activeTemplate())->where('slug', 'products')->first();
         $seoContents = @$sections->seo_content;
         $seoImage    = @$seoContents->image ? getImage(getFilePath('seo') . '/' . @$seoContents->image, getFileSize('seo')) : null;
 
-        return view('Template::products', compact('pageTitle', 'products', 'categories', 'categoryId', 'sections', 'seoContents', 'seoImage'));
+        return view('Template::marketplace.shop', compact('pageTitle', 'products', 'categories', 'categoryId', 'maxProductPrice', 'sections', 'seoContents', 'seoImage'));
+    }
+
+    public function marketplaceAbout()
+    {
+        $pageTitle = "About Us";
+        return view('Template::marketplace.about', compact('pageTitle'));
+    }
+
+    public function marketplaceBlog()
+    {
+        $pageTitle = 'Blog';
+        $blogs     = Frontend::where('data_keys', 'blog.element')->latest()->paginate(9);
+        return view('Template::marketplace.blog', compact('pageTitle', 'blogs'));
+    }
+
+    public function marketplaceBlogDetails($slug)
+    {
+        $pageTitle   = 'Blog Details';
+        $blog        = Frontend::where('slug', $slug)->where('data_keys', 'blog.element')->firstOrFail();
+        $latestBlogs = Frontend::where('id', '!=', $blog->id)->where('data_keys', 'blog.element')->take(5)->get();
+        return view('Template::marketplace.blog_details', compact('blog', 'latestBlogs', 'pageTitle'));
+    }
+
+    public function marketplaceFaq()
+    {
+        $pageTitle = 'FAQ';
+        return view('Template::marketplace.faq', compact('pageTitle'));
+    }
+
+    public function marketplaceContact()
+    {
+        $pageTitle = "Contact Us";
+        $user      = auth()->user();
+        return view('Template::marketplace.contact', compact('pageTitle', 'user'));
+    }
+
+    public function quickView($id)
+    {
+        $product = Product::active()->with('images', 'category')->findOrFail($id);
+        $images  = [getImage(getFilePath('products') . '/' . $product->thumbnail, getFileSize('products'))];
+        foreach ($product->images as $img) {
+            $images[] = getImage(getFilePath('products') . '/' . $img->name, getFileSize('products'));
+        }
+
+        return response()->json([
+            'id'            => $product->id,
+            'name'          => __($product->name),
+            'category'      => __(@$product->category->name),
+            'price'         => showAmount($product->price),
+            'old_price'     => showAmount($product->price * 1.15),
+            'description'   => strLimit(strip_tags($product->description), 160),
+            'sku'           => $product->sku ?: ('BE-' . str_pad($product->id, 6, '0', STR_PAD_LEFT)),
+            'variant_label' => $product->variant_label ?: 'Select Pack',
+            'variants'      => $product->variants ?: ['500g', '1kg', '2kg'],
+            'in_stock'      => $product->quantity > 0,
+            'bv'            => $product->bv,
+            'images'        => $images,
+            'details_url'   => route('product.details', ['id' => $product->id, 'slug' => slug($product->name)]),
+        ]);
     }
 
     public function productDetails($id)
     {
         $pageTitle = "Product Details";
-        $product   = Product::active()->hasCategory()->findOrFail($id);
+        $product   = Product::active()->hasCategory()->with('images', 'category')->findOrFail($id);
         $relates   = Product::active()->hasCategory()->where('category_id', $product->category_id)->where('id', '!=', $product->id)->latest()->limit(10)->get();
+        $coupons   = Coupon::active()->get();
 
         $seoContents['social_title']       = $product->meta_title;
         $seoContents['keywords']           = $product->meta_keyword;
@@ -242,7 +338,7 @@ class SiteController extends Controller
         $seoContents['social_description'] = strLimit(strip_tags($product->meta_description), 150);
         $seoContents['image_size']         = getFileSize('products');
         $seoImage                          = getImage(getFilePath('products') . '/' . @$product->thumbnail, getFileSize('products'));
-        return view('Template::product_detail', compact('pageTitle', 'product', 'relates', 'seoContents', 'seoImage'));
+        return view('Template::product_detail', compact('pageTitle', 'product', 'relates', 'coupons', 'seoContents', 'seoImage'));
     }
 
     public function checkUsername(Request $request)

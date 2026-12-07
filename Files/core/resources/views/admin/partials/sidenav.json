@@ -64,6 +64,17 @@
         "route_name": "admin.product.index",
         "menu_active": "admin.product*"
     },
+    "coupon": {
+        "keyword": [
+            "Coupon",
+            "Discount",
+            "Promo"
+        ],
+        "title": "Manage Coupons",
+        "icon": "las la-ticket-alt",
+        "route_name": "admin.coupon.index",
+        "menu_active": "admin.coupon*"
+    },
     "order": {
         "keyword": [
             "Order",

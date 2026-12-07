@@ -14,6 +14,7 @@ class Product extends Model
     protected $casts = [
         'specifications'    => 'array',
         'meta_keyword'      => 'array',
+        'variants'          => 'array',
     ];
 
 

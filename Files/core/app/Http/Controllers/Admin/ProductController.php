@@ -54,6 +54,9 @@ class ProductController extends Controller
         $product->meta_description = $request->meta_description;
         $product->meta_keyword     = $request->meta_keywords;
         $product->bv               = $request->bv;
+        $product->sku              = $request->sku ?: null;
+        $product->variant_label    = $request->variant_label ?: 'Select Pack';
+        $product->variants         = $request->variants ? array_values(array_filter(array_map('trim', explode(',', $request->variants)))) : null;
 
         if ($request->hasFile('thumbnail')) {
             try {
@@ -130,6 +133,9 @@ class ProductController extends Controller
         $product->meta_description = $request->meta_description;
         $product->bv               = $request->bv;
         $product->meta_keyword     = $request->meta_keywords;
+        $product->sku              = $request->sku ?: null;
+        $product->variant_label    = $request->variant_label ?: 'Select Pack';
+        $product->variants         = $request->variants ? array_values(array_filter(array_map('trim', explode(',', $request->variants)))) : null;
 
         if ($request->specification) {
             $product->specifications = array_values($request->specification);

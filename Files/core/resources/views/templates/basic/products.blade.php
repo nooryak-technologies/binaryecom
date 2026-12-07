@@ -1,327 +1,207 @@
 @extends($activeTemplate . 'layouts.frontend')
+
 @section('content')
-    <section class="product-section padding-top padding-bottom mb-5">
-        <div class="container">
-            
-            <!-- Shop Page Header with Circular Categories (as in the 1st image) -->
-            <div class="shop-header-wrapper d-flex justify-content-between align-items-center flex-wrap gap-4 mb-5 pb-4">
-                <div class="shop-title-area">
-                    <h1 class="shop-main-title text-dark">@lang('Products')</h1>
-                    <nav aria-label="breadcrumb">
-                        <ol class="breadcrumb shop-breadcrumb mb-0">
-                            <li class="breadcrumb-item"><a href="{{ route('home') }}">@lang('Home')</a></li>
-                            <li class="breadcrumb-item active" aria-current="page">@lang('Products')</li>
-                        </ol>
-                    </nav>
+@php
+    $catFallbackImages = [
+        1  => 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=120&q=80',
+        2  => 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=120&q=80',
+        3  => 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=120&q=80',
+        4  => 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=120&q=80',
+        5  => 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=120&q=80',
+        6  => 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=120&q=80',
+        7  => 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=120&q=80',
+        8  => 'https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?auto=format&fit=crop&w=120&q=80',
+        12 => 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=120&q=80',
+        13 => 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=120&q=80',
+    ];
+    $totalProductsCount = \App\Models\Product::active()->hasCategory()->count();
+@endphp
+
+<section class="pb-5">
+    <div class="container">
+        <!-- Shop Banner with Circular Categories (Matches Reference Image 6) -->
+        <div class="sf-shop-banner">
+            <div>
+                <h1>@lang('Shop')</h1>
+                <div class="sf-breadcrumb">
+                    <a href="{{ route('home') }}">@lang('Home')</a> / <span class="current">@lang('Shop')</span>
                 </div>
-                
-                <!-- Category Circular Selector -->
-                <div class="category-circular-slider d-flex align-items-center gap-3 overflow-auto py-2">
-                    <a href="{{ route('products') }}" class="category-circle-item text-center text-decoration-none @if(!$categoryId) active @endif">
-                        <div class="category-circle-img-wrapper">
-                            <div class="category-circle-icon bg-gradient-all">
-                                <i class="las la-th-large"></i>
-                            </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2" style="max-width: 760px;">
+                <button type="button" class="sf-circle-arrow flex-shrink-0" onclick="document.getElementById('sfShopCircleCats').scrollBy({left:-220,behavior:'smooth'})">
+                    <i class="las la-angle-left"></i>
+                </button>
+
+                <div class="sf-circle-cats" id="sfShopCircleCats">
+                    <a href="{{ route('products') }}" class="sf-circle-cat-item {{ !$categoryId ? 'active' : '' }}">
+                        <div class="sf-circle-ring">
+                            <i class="las la-border-all"></i>
                         </div>
-                        <span class="category-circle-name">@lang('All')</span>
+                        <span>@lang('All')</span>
                     </a>
                     @foreach ($categories as $category)
                         @php
-                            // Map category name to icon
-                            $icon = 'la-leaf';
-                            if (stripos($category->name, 'vegetable') !== false || stripos($category->name, 'green') !== false) {
-                                $icon = 'la-carrot';
-                            } elseif (stripos($category->name, 'fruit') !== false) {
-                                $icon = 'la-apple-alt';
-                            } elseif (stripos($category->name, 'juice') !== false || stripos($category->name, 'drink') !== false) {
-                                $icon = 'la-glass-martini-alt';
-                            } elseif (stripos($category->name, 'dairy') !== false || stripos($category->name, 'milk') !== false) {
-                                $icon = 'la-cheese';
-                            } elseif (stripos($category->name, 'meat') !== false || stripos($category->name, 'fish') !== false) {
-                                $icon = 'la-drumstick-bite';
-                            }
+                            $imgUrl = $catFallbackImages[$category->id] ?? 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=120&q=80';
                         @endphp
-                        <a href="{{ route('products', $category->id) }}" class="category-circle-item text-center text-decoration-none @if($categoryId == $category->id) active @endif">
-                            <div class="category-circle-img-wrapper">
-                                <div class="category-circle-icon">
-                                    <i class="las {{ $icon }}"></i>
-                                </div>
+                        <a href="{{ route('products', $category->id) }}" class="sf-circle-cat-item {{ $categoryId == $category->id ? 'active' : '' }}">
+                            <div class="sf-circle-ring">
+                                <img src="{{ $imgUrl }}" alt="{{ __($category->name) }}">
                             </div>
-                            <span class="category-circle-name">{{ __($category->name) }}</span>
+                            <span>{{ __($category->name) }}</span>
                         </a>
                     @endforeach
                 </div>
+
+                <button type="button" class="sf-circle-arrow flex-shrink-0" onclick="document.getElementById('sfShopCircleCats').scrollBy({left:220,behavior:'smooth'})">
+                    <i class="las la-angle-right"></i>
+                </button>
             </div>
-
-            <div class="row g-4">
-                <!-- Sidebar Filter Column (3-cols) -->
-                <div class="col-lg-3">
-                    <div class="catalog-sidebar-card p-4">
-                        <div class="sidebar-filter-block mb-4">
-                            <div class="d-flex justify-content-between align-items-center sidebar-filter-title mb-3">
-                                <h5 class="m-0 text-dark font-weight-bold">@lang('Categories')</h5>
-                                <i class="las la-angle-up text-muted"></i>
-                            </div>
-                            <ul class="sidebar-list p-0 m-0 list-unstyled">
-                                <li class="mb-3">
-                                    <label class="sidebar-radio-label d-flex justify-content-between align-items-center cursor-pointer">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <input type="radio" name="category_filter" class="form-check-input" onclick="location='{{ route('products') }}';" @if(!$categoryId) checked @endif>
-                                            <span class="filter-name @if(!$categoryId) text-primary-custom @endif">@lang('All')</span>
-                                        </div>
-                                        <span class="filter-count">({{ App\Models\Product::active()->hasCategory()->count() }})</span>
-                                    </label>
-                                </li>
-                                @foreach ($categories as $category)
-                                    <li class="mb-3">
-                                        <label class="sidebar-radio-label d-flex justify-content-between align-items-center cursor-pointer">
-                                            <div class="d-flex align-items-center gap-2">
-                                                <input type="radio" name="category_filter" class="form-check-input" onclick="location='{{ route('products', $category->id) }}';" @if($categoryId == $category->id) checked @endif>
-                                                <span class="filter-name @if($categoryId == $category->id) text-primary-custom @endif">{{ __($category->name) }}</span>
-                                            </div>
-                                            <span class="filter-count">({{ $category->products()->active()->count() }})</span>
-                                        </label>
-                                    </li>
-                                @endforeach
-                            </ul>
-                        </div>
-                        
-                        <hr class="border-color-light my-4">
-                        
-                        <!-- Price Range Filter (matching 1st image) -->
-                        <div class="sidebar-filter-block">
-                            <div class="d-flex justify-content-between align-items-center sidebar-filter-title mb-3">
-                                <h5 class="m-0 text-dark font-weight-bold">@lang('Price')</h5>
-                                <i class="las la-angle-up text-muted"></i>
-                            </div>
-                            <div class="price-range-slider-wrapper px-2">
-                                <input type="range" class="form-range custom-range" min="10" max="500" step="5" value="250" id="priceRange">
-                                <div class="d-flex justify-content-between align-items-center mt-3 text-muted font-13">
-                                    <span>Min: ₹10</span>
-                                    <span class="text-dark font-weight-semibold">₹250</span>
-                                    <span>Max: ₹500</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Products Catalog Listing (9-cols) -->
-                <div class="col-lg-9">
-                    <!-- Toolbar (Search, Sort, and Grid/List toggle as in the 1st image) -->
-                    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3 p-3 bg-white rounded-3 border-custom">
-                        <div class="d-flex align-items-center flex-grow-1 max-width-400">
-                            <form action="" method="GET" class="w-100 m-0">
-                                @if(request()->sort)
-                                    <input type="hidden" name="sort" value="{{ request()->sort }}">
-                                @endif
-                                <div class="position-relative">
-                                    <input type="text" name="search" class="form-control shop-search-input" placeholder="@lang('Search Product')" value="{{ request()->search }}">
-                                    <i class="las la-search position-absolute end-0 top-50 translate-middle-y me-3 text-muted" style="cursor: pointer;" onclick="$(this).closest('form').submit();"></i>
-                                </div>
-                            </form>
-                        </div>
-                        
-                        <div class="d-flex align-items-center gap-3 flex-wrap">
-                            <div class="d-flex align-items-center gap-2">
-                                <select class="form-select shop-sorting-select" onchange="location = this.value;">
-                                    <option value="" disabled selected>@lang('Sort By')</option>
-                                    <option value="{{ request()->fullUrlWithQuery(['sort' => 'latest']) }}" @if(request()->sort == 'latest') selected @endif>@lang('Latest')</option>
-                                    <option value="{{ request()->fullUrlWithQuery(['sort' => 'price_asc']) }}" @if(request()->sort == 'price_asc') selected @endif>@lang('Price: Low to High')</option>
-                                    <option value="{{ request()->fullUrlWithQuery(['sort' => 'price_desc']) }}" @if(request()->sort == 'price_desc') selected @endif>@lang('Price: High to Low')</option>
-                                </select>
-                            </div>
-                            
-                            <!-- Visual Grid/List Toggle Buttons -->
-                            <div class="d-flex align-items-center gap-2 shop-view-toggles">
-                                <button class="btn btn-outline-custom active" type="button"><i class="las la-th-large"></i></button>
-                                <button class="btn btn-outline-custom" type="button"><i class="las la-list"></i></button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Products Grid -->
-                    <div class="row g-2 g-md-4 justify-content-center">
-                        @forelse ($products as $product)
-                            <div class="col-xl-4 col-md-6 col-sm-6 col-6">
-                                <div class="product-item-shop h-100">
-                                    <div class="product-thumb-shop">
-                                        <span class="product-badge-stock-shop @if($product->quantity > 0) in-stock @else out-stock @endif">
-                                            @if($product->quantity > 0) @lang('in stock') @else @lang('out stock') @endif
-                                        </span>
-                                        <a href="{{ route('product.details', ['id' => $product->id, 'slug' => slug($product->name)]) }}">
-                                            <img src="{{ getImage(getFilePath('products') . '/' . $product->thumbnail, getFileSize('products')) }}" alt="products">
-                                        </a>
-                                    </div>
-                                    <div class="product-content-shop text-center">
-                                        <span class="product-cat-tag">{{ __($product->category->name) }}</span>
-                                        <h6 class="product-title-shop">
-                                            <a href="{{ route('product.details', ['id' => $product->id, 'slug' => slug($product->name)]) }}">
-                                                {{ __(shortDescription($product->name, 45)) }}
-                                            </a>
-                                        </h6>
-                                        <div class="product-rating-shop my-2">
-                                            <div class="stars-gold">
-                                                <i class="las la-star"></i>
-                                                <i class="las la-star"></i>
-                                                <i class="las la-star"></i>
-                                                <i class="las la-star"></i>
-                                                <i class="las la-star"></i>
-                                                <span class="rating-count text-muted">(0)</span>
-                                            </div>
-                                        </div>
-                                        <div class="product-price-shop">
-                                            <span class="current-price-shop">{{ showAmount($product->price) }}</span>
-                                            <span class="original-price-shop text-muted text-decoration-line-through">{{ showAmount($product->price * 1.15) }}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        @empty
-                            <div class="col-12 text-center py-5">
-                                <div class="text-muted">
-                                    <i class="las la-box-open font-40 mb-3" style="font-size: 64px; color: var(--primary-color);"></i>
-                                    <h5>@lang('No products found matching your criteria.')</h5>
-                                </div>
-                            </div>
-                        @endforelse
-                    </div>
-
-                    <!-- Pagination -->
-                    @if ($products->hasPages())
-                        <div class="pagination-wrapper mt-5 d-flex justify-content-center">
-                            {{ paginateLinks($products) }}
-                        </div>
-                    @endif
-                </div>
-            </div>
-
-            <!-- Trust / Features Section -->
-            <div class="features-section mt-5 mb-5">
-                <div class="row gy-4">
-                    <div class="col-md-3 col-sm-6">
-                        <div class="feature-card">
-                            <div class="feature-icon-wrapper">
-                                <i class="las la-certificate"></i>
-                            </div>
-                            <h5>@lang('Certified Organic')</h5>
-                            <p class="text-muted font-13 mb-0">100% natural, certified chemical-free farm ingredients.</p>
-                        </div>
-                    </div>
-                    <div class="col-md-3 col-sm-6">
-                        <div class="feature-card">
-                            <div class="feature-icon-wrapper">
-                                <i class="las la-truck"></i>
-                            </div>
-                            <h5>@lang('Express Sourcing')</h5>
-                            <p class="text-muted font-13 mb-0">Fresh harvest delivered direct to your door safely.</p>
-                        </div>
-                    </div>
-                    <div class="col-md-3 col-sm-6">
-                        <div class="feature-card">
-                            <div class="feature-icon-wrapper">
-                                <i class="las la-leaf"></i>
-                            </div>
-                            <h5>@lang('Eco Friendly')</h5>
-                            <p class="text-muted font-13 mb-0">Packaged responsibly in biodegradable materials.</p>
-                        </div>
-                    </div>
-                    <div class="col-md-3 col-sm-6">
-                        <div class="feature-card">
-                            <div class="feature-icon-wrapper">
-                                <i class="las la-headset"></i>
-                            </div>
-                            <h5>@lang('24/7 Support')</h5>
-                            <p class="text-muted font-13 mb-0">Our dedicated service team is always ready to assist.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- FAQ Section -->
-            <div class="faq-section mb-5">
-                <div class="section-header text-center mb-4">
-                    <h3 class="title text-dark">@lang('Frequently Asked Questions')</h3>
-                    <p class="text-muted">Quick answers to common questions about our products & organic certifications.</p>
-                </div>
-                <div class="row justify-content-center">
-                    <div class="col-lg-9">
-                        <div class="faq-accordion">
-                            <div class="faq-accordion-item">
-                                <div class="faq-header">
-                                    <h6 class="faq-question">@lang('Are these products 100% organic?')</h6>
-                                    <span class="faq-icon"><i class="las la-chevron-down"></i></span>
-                                </div>
-                                <div class="faq-content-box">
-                                    <div class="faq-content">
-                                        @lang('Yes! Every item in our Organic Products line is certified 100% organic by standard agricultural boards. We strictly ensure no artificial chemicals or synthetic additives are used during growth and processing.')
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="faq-accordion-item">
-                                <div class="faq-header">
-                                    <h6 class="faq-question">@lang('How is the freshness maintained during delivery?')</h6>
-                                    <span class="faq-icon"><i class="las la-chevron-down"></i></span>
-                                </div>
-                                <div class="faq-content-box">
-                                    <div class="faq-content">
-                                        @lang('We package all farm-fresh items in insulated, temperature-controlled boxes. Dispatch cycles are aligned with rapid-sourcing corridors so they arrive at your location fresh and intact.')
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="faq-accordion-item">
-                                <div class="faq-header">
-                                    <h6 class="faq-question">@lang('What is your return and refund policy?')</h6>
-                                    <span class="faq-icon"><i class="las la-chevron-down"></i></span>
-                                </div>
-                                <div class="faq-content-box">
-                                    <div class="faq-content">
-                                        @lang('We offer a 14-day hassle-free return policy. If you receive an item that is damaged, defective, or if the original seal is intact and you change your mind, we will process a full replacement or refund.')
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Newsletter CTA Section -->
-            <div class="newsletter-section mb-4">
-                <div class="newsletter-cta-card">
-                    <h3>@lang('Join Our Organic Community')</h3>
-                    <p>Subscribe to get updates on new products, harvest arrivals, and exclusive member discounts.</p>
-                    <div class="newsletter-input-group">
-                        <form action="" method="GET" class="d-flex w-100">
-                            <input type="email" class="form-control newsletter-input" placeholder="@lang('Enter your email address')" required>
-                            <button class="newsletter-btn" type="submit">@lang('Subscribe')</button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-
         </div>
-    </section>
+
+        <div class="row g-4">
+            <!-- Left Blue-Bordered Sidebar -->
+            <div class="col-lg-3">
+                <div class="sf-sidebar-card">
+                    <div class="sf-sidebar-heading">
+                        <span>@lang('Categories')</span>
+                        <i class="las la-angle-up" style="font-size:14px;color:#64748b;"></i>
+                    </div>
+
+                    <div class="d-flex flex-column gap-1">
+                        <label class="sf-cat-radio-row" onclick="location='{{ route('products') }}';">
+                            <span class="sf-cat-radio-left">
+                                <input type="radio" name="cat_radio" class="form-check-input mt-0" @checked(!$categoryId)>
+                                <span class="{{ !$categoryId ? 'fw-semibold text-primary' : '' }}">@lang('All')</span>
+                            </span>
+                            <span class="text-muted">({{ $totalProductsCount }})</span>
+                        </label>
+
+                        @foreach ($categories as $category)
+                            @php
+                                $imgUrl = $catFallbackImages[$category->id] ?? 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=120&q=80';
+                            @endphp
+                            <label class="sf-cat-radio-row" onclick="location='{{ route('products', $category->id) }}';">
+                                <span class="sf-cat-radio-left">
+                                    <input type="radio" name="cat_radio" class="form-check-input mt-0" @checked($categoryId == $category->id)>
+                                    <img src="{{ $imgUrl }}" alt="{{ __($category->name) }}" class="sf-cat-mini-img">
+                                    <span class="{{ $categoryId == $category->id ? 'fw-semibold text-primary' : '' }}">{{ __($category->name) }}</span>
+                                </span>
+                                <span class="text-muted">({{ $category->products_count }})</span>
+                            </label>
+                        @endforeach
+                    </div>
+
+                    <hr class="my-4" style="border-color:#e2e8f0;">
+
+                    <div class="sf-sidebar-heading mb-2">
+                        <span>@lang('Price')</span>
+                        <i class="las la-angle-up" style="font-size:14px;color:#64748b;"></i>
+                    </div>
+                    <form action="" method="GET" id="priceFilterForm">
+                        @if(request()->search)
+                            <input type="hidden" name="search" value="{{ request()->search }}">
+                        @endif
+                        @if(request()->sort)
+                            <input type="hidden" name="sort" value="{{ request()->sort }}">
+                        @endif
+                        <input type="range" class="form-range" name="max_price" min="0" max="{{ $maxProductPrice }}" step="10"
+                               value="{{ request()->max_price ?? $maxProductPrice }}" id="sfPriceRange"
+                               onchange="document.getElementById('priceFilterForm').submit();">
+                        <div class="d-flex justify-content-between text-muted" style="font-size:12.5px;">
+                            <span>{{ gs('cur_sym') }}0</span>
+                            <span class="fw-semibold text-dark" id="sfPriceVal">{{ gs('cur_sym') }}{{ request()->max_price ?? $maxProductPrice }}</span>
+                            <span>{{ gs('cur_sym') }}{{ $maxProductPrice }}</span>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Right Product Catalog -->
+            <div class="col-lg-9">
+                <!-- Toolbar -->
+                <div class="sf-shop-toolbar">
+                    <div class="sf-toolbar-left">
+                        <form action="" method="GET" class="m-0">
+                            @if(request()->sort)
+                                <input type="hidden" name="sort" value="{{ request()->sort }}">
+                            @endif
+                            @if(request()->max_price)
+                                <input type="hidden" name="max_price" value="{{ request()->max_price }}">
+                            @endif
+                            <input type="text" name="search" class="sf-toolbar-input" placeholder="@lang('Search Product')" value="{{ request()->search }}">
+                        </form>
+
+                        <select class="sf-toolbar-select" onchange="location = this.value;">
+                            <option value="{{ request()->fullUrlWithQuery(['sort' => 'latest']) }}" @selected(!request()->sort || request()->sort == 'latest')>@lang('Sort By')</option>
+                            <option value="{{ request()->fullUrlWithQuery(['sort' => 'price_asc']) }}" @selected(request()->sort == 'price_asc')>@lang('Price: Low to High')</option>
+                            <option value="{{ request()->fullUrlWithQuery(['sort' => 'price_desc']) }}" @selected(request()->sort == 'price_desc')>@lang('Price: High to Low')</option>
+                        </select>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="sf-view-btn active" id="sfGridBtn" title="Grid View"><i class="las la-th-large"></i></button>
+                        <button type="button" class="sf-view-btn" id="sfListBtn" title="List View"><i class="las la-list"></i></button>
+                    </div>
+                </div>
+
+                <!-- Product Grid -->
+                <div class="row row-cols-1 row-cols-sm-2 row-cols-md-4 g-3" id="sfCatalogGrid">
+                    @forelse ($products as $product)
+                        <div class="col sf-catalog-item">
+                            @include($activeTemplate . 'partials.product_card', ['product' => $product, 'showMeta' => true])
+                        </div>
+                    @empty
+                        <div class="col-12 text-center py-5">
+                            <i class="las la-box-open" style="font-size:52px;color:#94a3b8;"></i>
+                            <h5 class="mt-3 text-muted">@lang('No products found matching your criteria.')</h5>
+                        </div>
+                    @endforelse
+                </div>
+
+                @if ($products->hasPages())
+                    <div class="mt-4 d-flex justify-content-center">
+                        {{ paginateLinks($products) }}
+                    </div>
+                @endif
+            </div>
+        </div>
+    </div>
+</section>
 @endsection
 
 @push('script')
-    <script>
-        (function($) {
-            "use strict";
-            $('.faq-header').on('click', function() {
-                var item = $(this).closest('.faq-accordion-item');
-                var contentBox = item.find('.faq-content-box');
-                
-                if (item.hasClass('active')) {
-                    item.removeClass('active');
-                    contentBox.css('max-height', '0');
-                } else {
-                    $('.faq-accordion-item').removeClass('active');
-                    $('.faq-content-box').css('max-height', '0');
-                    
-                    item.addClass('active');
-                    contentBox.css('max-height', contentBox[0].scrollHeight + 'px');
-                }
-            });
-        })(jQuery);
-    </script>
+<script>
+(function($) {
+    "use strict";
+
+    // Price range live label
+    $('#sfPriceRange').on('input', function() {
+        $('#sfPriceVal').text('{{ gs('cur_sym') }}' + $(this).val());
+    });
+
+    // Quantity stepper
+    $(document).on('click', '.sf-qty-inc', function() {
+        var $input = $(this).siblings('.sf-qty-input');
+        $input.val((parseInt($input.val(), 10) || 1) + 1);
+    });
+    $(document).on('click', '.sf-qty-dec', function() {
+        var $input = $(this).siblings('.sf-qty-input');
+        var val = parseInt($input.val(), 10) || 1;
+        if (val > 1) $input.val(val - 1);
+    });
+
+    // Grid / List toggle
+    $('#sfGridBtn').on('click', function() {
+        $(this).addClass('active');
+        $('#sfListBtn').removeClass('active');
+        $('#sfCatalogGrid').removeClass('row-cols-md-1').addClass('row-cols-1 row-cols-sm-2 row-cols-md-4');
+    });
+    $('#sfListBtn').on('click', function() {
+        $(this).addClass('active');
+        $('#sfGridBtn').removeClass('active');
+        $('#sfCatalogGrid').removeClass('row-cols-sm-2 row-cols-md-4').addClass('row-cols-1');
+    });
+})(jQuery);
+</script>
 @endpush

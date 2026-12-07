@@ -29,7 +29,19 @@ Route::controller('SiteController')->group(function () {
 
     Route::get('/cookie/accept', 'cookieAccept')->name('cookie.accept');
 
-    Route::get('/products/{catId?}', 'products')->name('products');
+    // Separate Ecommerce Marketplace Routes
+    Route::prefix('marketplace')->name('marketplace.')->group(function () {
+        Route::get('/', 'marketplace')->name('home');
+        Route::get('/shop/{catId?}', 'marketplaceShop')->name('shop');
+        Route::get('/about', 'marketplaceAbout')->name('about');
+        Route::get('/blog', 'marketplaceBlog')->name('blog');
+        Route::get('/blog/{slug}', 'marketplaceBlogDetails')->name('blog.details');
+        Route::get('/faq', 'marketplaceFaq')->name('faq');
+        Route::get('/contact', 'marketplaceContact')->name('contact');
+        Route::get('/quick-view/{id}', 'quickView')->name('quick.view');
+    });
+
+    Route::get('/products/{catId?}', 'marketplaceShop')->name('products');
     Route::get('/product/{id}/{slug}', 'productDetails')->name('product.details');
 
     Route::get('/blog', 'blog')->name('blog');

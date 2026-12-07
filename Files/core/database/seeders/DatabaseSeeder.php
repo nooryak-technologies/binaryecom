@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use App\Models\Admin;
 use App\Models\User;
 use App\Models\UserExtra;
 use App\Models\BvLog;
@@ -24,7 +25,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // 1. Clear existing dummy tables (Admin is untouched)
+        // 1. Clear existing dummy tables
         DB::statement('SET FOREIGN_KEY_CHECKS=0;');
         User::truncate();
         UserExtra::truncate();
@@ -35,6 +36,17 @@ class DatabaseSeeder extends Seeder
         UserLogin::truncate();
         Plan::truncate();
         DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+
+        // 1b. Seed / Update Super Admin Credentials (admin / 12345678)
+        Admin::updateOrCreate(
+            ['id' => 1],
+            [
+                'name' => 'Super Admin',
+                'email' => 'admin@binaryecom.com',
+                'username' => 'admin',
+                'password' => Hash::make('12345678')
+            ]
+        );
 
         // 2. Seed 5 Plans
         $plans = [
