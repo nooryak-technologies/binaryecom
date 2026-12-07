@@ -951,7 +951,8 @@ body.organic-body {
 }
 
 @media (max-width: 991px) {
-    .sf-shop-banner { flex-wrap: wrap; }
+    .sf-shop-banner { flex-wrap: wrap; padding: 20px; gap: 16px; }
+    .sf-shop-banner-slider-wrap { width: 100%; justify-content: flex-start; }
 }
 
 .sf-shop-banner-slider-wrap {
@@ -1710,7 +1711,7 @@ body.organic-body {
         opacity: 1;
         transform: none;
     }
-    /* Mobile Hero: Text card on top, image below, dots centered, no slide peek */
+    /* Mobile Hero: Single slide per row, zero adjacent-slide peek */
     .sf-hero-main {
         height: auto !important;
         background: transparent !important;
@@ -1718,17 +1719,27 @@ body.organic-body {
         width: 100%;
     }
     .sf-hero-slides {
-        width: 100%;
+        display: block !important;
+        width: 100% !important;
+        transform: none !important;
     }
     .sf-hero-slide {
+        display: none !important;
         flex-direction: column-reverse;
         padding: 0;
         gap: 12px;
         min-height: auto;
         align-items: stretch;
-        flex: 0 0 100%;
-        width: 100%;
-        max-width: 100%;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+    .sf-hero-slide.active {
+        display: flex !important;
+        animation: sfFadeSlide 0.35s ease;
+    }
+    @keyframes sfFadeSlide {
+        from { opacity: 0.4; }
+        to { opacity: 1; }
     }
     .sf-hero-main-bg {
         position: static;
@@ -1804,6 +1815,22 @@ body.organic-body {
 }
 
 @media (max-width: 767px) {
+    /* Category Tabs: Single-row horizontal slider on mobile */
+    .sf-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        max-width: 100%;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+    .sf-tabs::-webkit-scrollbar {
+        display: none;
+    }
+    .sf-tab-btn {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
     /* Featured Categories: 2-column horizontal slider on mobile */
     .sf-cat-grid {
         display: grid;

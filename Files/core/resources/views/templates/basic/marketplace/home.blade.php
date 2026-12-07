@@ -30,7 +30,7 @@
                     <div class="sf-hero-slides" id="sfHeroSlides">
                         @if ($heroSlides->count())
                             @foreach ($heroSlides as $sIdx => $slide)
-                                <div class="sf-hero-slide">
+                                <div class="sf-hero-slide {{ $sIdx === 0 ? 'active' : '' }}">
                                     <img src="{{ frontendImage('marketplace_banner', @$slide->data_values->image, '1200x540') }}" alt="{{ __(@$slide->data_values->heading) }}" class="sf-hero-main-bg">
                                     <div class="sf-hero-content">
                                         @if (@$slide->data_values->badge_text)
@@ -49,7 +49,7 @@
                             @endforeach
                         @else
                             <!-- Fallback Slides until Admin adds Marketplace Hero Slides -->
-                            <div class="sf-hero-slide">
+                            <div class="sf-hero-slide active">
                                 <img src="{{ @$banner->data_values->image ? frontendImage('banner', @$banner->data_values->image, '1920x1280') : asset('assets/templates/basic/images/organic_grocery_hero.png') }}" alt="Fresh Organic Products" class="sf-hero-main-bg">
                                 <div class="sf-hero-content">
                                     <span class="sf-hero-pill">
@@ -301,7 +301,12 @@
     var totalSlides = $('#sfHeroSlides .sf-hero-slide').length;
     function goToHeroSlide(index) {
         currentSlide = (index + totalSlides) % totalSlides;
-        $('#sfHeroSlides').css('transform', 'translateX(-' + (currentSlide * 100) + '%)');
+        $('#sfHeroSlides .sf-hero-slide').removeClass('active').eq(currentSlide).addClass('active');
+        if ($(window).width() >= 992) {
+            $('#sfHeroSlides').css('transform', 'translateX(-' + (currentSlide * 100) + '%)');
+        } else {
+            $('#sfHeroSlides').css('transform', 'none');
+        }
         $('#sfHeroDots .sf-hero-dot').removeClass('active').eq(currentSlide).addClass('active');
     }
     var heroTimer = setInterval(function() {
