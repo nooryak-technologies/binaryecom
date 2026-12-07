@@ -37,8 +37,8 @@ class ProductController extends Controller
             'description'           => 'required',
             'specification.*.name'  => 'required|sometimes',
             'specification.*.value' => 'required|sometimes',
-            'gallery.*'             => ['nullable', 'image', new FileTypeValidate(['jpeg', 'jpg', 'png'])],
-            'thumbnail'             => ['required', 'image', new FileTypeValidate(['jpeg', 'jpg', 'png'])],
+            'gallery.*'             => ['nullable', 'image', new FileTypeValidate(['jpeg', 'jpg', 'png', 'webp'])],
+            'thumbnail'             => ['required', 'image', new FileTypeValidate(['jpeg', 'jpg', 'png', 'webp'])],
         ], [
             'specification.*.name.required'  => "All specification name filed is required",
             'specification.*.value.required' => "All specification value filed is required",
@@ -114,8 +114,8 @@ class ProductController extends Controller
             'description'           => 'required',
             'specification.*.name'  => 'required|sometimes',
             'specification.*.value' => 'required|sometimes',
-            'galleryImages.*'       => ['nullable', 'image', new FileTypeValidate(['jpg', 'jpeg', 'png'])],
-            'thumbnail'             => ['nullable', 'image', new FileTypeValidate(['jpg', 'jpeg', 'png'])],
+            'galleryImages.*'       => ['nullable', 'image', new FileTypeValidate(['jpg', 'jpeg', 'png', 'webp'])],
+            'thumbnail'             => ['nullable', 'image', new FileTypeValidate(['jpg', 'jpeg', 'png', 'webp'])],
 
         ], [
 

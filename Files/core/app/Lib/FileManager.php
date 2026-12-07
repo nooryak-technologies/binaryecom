@@ -81,7 +81,7 @@ class FileManager
 	public function __construct($file = null){
 		$this->file = $file;
 		if ($file) {
-			$imageExtensions = ['jpg','jpeg','png','JPG','JPEG','PNG'];
+			$imageExtensions = ['jpg','jpeg','png','webp','JPG','JPEG','PNG','WEBP'];
 			if (in_array($file->getClientOriginalExtension(), $imageExtensions)) {
 				$this->isImage = true;
 			}else{
@@ -125,25 +125,36 @@ class FileManager
     * @return void
     */
 	protected function uploadImage(){
-        $manager = new ImageManager(new Driver());
-        $image = $manager->read($this->file);
+        try {
+            $manager = new ImageManager(new Driver());
+            $image = $manager->read($this->file);
 
-        //resize the
-	    if ($this->size) {
-	        $size = explode('x', strtolower($this->size));
-	        $image->resize($size[0], $size[1]);
-	    }
-        //save the image
-	    $image->save($this->path . '/' . $this->filename);
-
-        //save the image as thumbnail version
-	    if ($this->thumb) {
-            if ($this->old) {
-                $this->removeFile($this->path . '/thumb_' . $this->old);
+            //resize the
+            if ($this->size) {
+                $size = explode('x', strtolower($this->size));
+                $image->resize($size[0], $size[1]);
             }
-	        $thumb = explode('x', $this->thumb);
-	        $manager->read($this->file)->resize($thumb[0], $thumb[1])->save($this->path . '/thumb_' . $this->filename);
-	    }
+            //save the image
+            $image->save($this->path . '/' . $this->filename);
+
+            //save the image as thumbnail version
+            if ($this->thumb) {
+                if ($this->old) {
+                    $this->removeFile($this->path . '/thumb_' . $this->old);
+                }
+                $thumb = explode('x', $this->thumb);
+                $manager->read($this->file)->resize($thumb[0], $thumb[1])->save($this->path . '/thumb_' . $this->filename);
+            }
+        } catch (\Throwable $e) {
+            if (strtolower($this->file->getClientOriginalExtension()) === 'webp') {
+                $this->file->move($this->path, $this->filename);
+                if ($this->thumb) {
+                    @copy($this->path . '/' . $this->filename, $this->path . '/thumb_' . $this->filename);
+                }
+            } else {
+                throw $e;
+            }
+        }
 	}
 
 

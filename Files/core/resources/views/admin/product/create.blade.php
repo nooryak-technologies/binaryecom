@@ -141,7 +141,7 @@
                                 <div class="mt-1">
                                     <small class="text-muted">
                                         @lang('Supported Files:')
-                                        <b>@lang('.png, .jpg, .jpeg')</b>
+                                        <b>@lang('.png, .jpg, .jpeg, .webp')</b>
                                         @lang('& you can upload maximum ') <b>@lang('10')</b> @lang('images').
                                     </small>
                                 </div>
