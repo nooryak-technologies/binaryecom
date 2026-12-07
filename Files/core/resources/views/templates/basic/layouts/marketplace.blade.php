@@ -33,7 +33,7 @@
             <i class="las la-store"></i>
             <span>@lang('Shop')</span>
         </a>
-        <a href="{{ route('marketplace.shop') }}" class="sf-mb-item">
+        <a href="javascript:void(0)" class="sf-mb-item sf-open-cart-drawer">
             <div class="position-relative d-inline-block">
                 <i class="las la-shopping-bag"></i>
                 <span class="sf-mb-badge sf-cart-count">0</span>
@@ -107,7 +107,7 @@
                                 </button>
                             </div>
 
-                            <a href="#" class="sf-qv-cart-btn mb-3" id="qvAddToCartBtn">
+                            <a href="javascript:void(0)" class="sf-qv-cart-btn mb-3" id="qvAddToCartBtn">
                                 <i class="las la-shopping-cart me-2"></i> @lang('Add To Cart')
                             </a>
 
@@ -121,6 +121,28 @@
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cart Offcanvas Drawer -->
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="sfCartDrawer">
+        <div class="offcanvas-header border-bottom">
+            <h5 class="offcanvas-title fw-bold" style="color:#16324f;">
+                <i class="las la-shopping-cart me-1 text-success"></i> @lang('Shopping Cart')
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body d-flex flex-column">
+            <div id="sfCartItems" class="flex-grow-1 overflow-auto"></div>
+            <div class="border-top pt-3 mt-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="fw-semibold text-muted">@lang('Subtotal'):</span>
+                    <span class="fw-bold fs-5 text-success" id="sfCartSubtotal">0.00</span>
+                </div>
+                <a href="{{ route('marketplace.shop') }}" id="sfCartCheckoutBtn" class="sf-qv-cart-btn">
+                    @lang('Proceed to Checkout')
+                </a>
             </div>
         </div>
     </div>
@@ -164,22 +186,116 @@
             syncWishCounts();
         });
 
+        // Cart storage (localStorage-backed) + Drawer
+        var curSym = '{{ gs('cur_sym') }}';
+        var curText = '{{ gs('cur_text') }}';
+
+        window.sfGetCart = function() {
+            return JSON.parse(localStorage.getItem('sf_cart') || '[]');
+        };
+
+        window.sfSaveCart = function(cart) {
+            localStorage.setItem('sf_cart', JSON.stringify(cart));
+            window.sfSyncCartUI();
+        };
+
+        window.sfAddToCart = function(item) {
+            var cart = window.sfGetCart();
+            var existing = cart.find(function(c) { return c.id == item.id && c.variant == item.variant; });
+            if (existing) {
+                existing.qty = (parseInt(existing.qty, 10) || 1) + (parseInt(item.qty, 10) || 1);
+            } else {
+                cart.push(item);
+            }
+            window.sfSaveCart(cart);
+            notify('success', item.name + ' (' + item.variant + ') added to cart!');
+        };
+
+        window.sfSyncCartUI = function() {
+            var cart = window.sfGetCart();
+            var totalQty = cart.reduce(function(sum, c) { return sum + (parseInt(c.qty, 10) || 1); }, 0);
+            $('.sf-cart-count').text(totalQty);
+
+            var $list = $('#sfCartItems').empty();
+            var subtotal = 0;
+            if (!cart.length) {
+                $list.html('<div class="text-center py-5 text-muted"><i class="las la-shopping-basket" style="font-size:48px;"></i><p class="mt-2">@lang('Your cart is empty.')</p></div>');
+                $('#sfCartSubtotal').text(curSym + '0.00 ' + curText);
+                $('#sfCartCheckoutBtn').attr('href', '{{ route('marketplace.shop') }}');
+                return;
+            }
+
+            cart.forEach(function(item, idx) {
+                var lineTotal = (parseFloat(item.price) || 0) * (parseInt(item.qty, 10) || 1);
+                subtotal += lineTotal;
+                var row = '<div class="d-flex gap-3 align-items-center border-bottom py-3">' +
+                    '<img src="' + item.image + '" style="width:60px;height:60px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0;">' +
+                    '<div class="flex-grow-1 min-width-0">' +
+                        '<a href="' + item.url + '" class="fw-semibold text-dark text-decoration-none d-block text-truncate" style="font-size:13.5px;">' + item.name + '</a>' +
+                        '<small class="text-muted">' + item.variant + ' &bull; ' + curSym + parseFloat(item.price).toFixed(2) + '</small>' +
+                        '<div class="d-flex align-items-center gap-2 mt-1">' +
+                            '<button type="button" class="btn btn-sm btn-light border px-2 py-0 sf-cart-dec" data-idx="' + idx + '">-</button>' +
+                            '<span class="fw-semibold" style="font-size:13px;">' + item.qty + '</span>' +
+                            '<button type="button" class="btn btn-sm btn-light border px-2 py-0 sf-cart-inc" data-idx="' + idx + '">+</button>' +
+                            '<button type="button" class="btn btn-sm text-danger ms-auto p-0 sf-cart-rem" data-idx="' + idx + '"><i class="las la-trash"></i></button>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+                $list.append(row);
+            });
+
+            $('#sfCartSubtotal').text(curSym + subtotal.toFixed(2) + ' ' + curText);
+            $('#sfCartCheckoutBtn').attr('href', cart[0].url);
+        };
+
+        window.sfSyncCartUI();
+
+        $(document).on('click', '.sf-open-cart-drawer', function(e) {
+            e.preventDefault();
+            window.sfSyncCartUI();
+            new bootstrap.Offcanvas(document.getElementById('sfCartDrawer')).show();
+        });
+
+        $(document).on('click', '.sf-cart-inc', function() {
+            var cart = window.sfGetCart();
+            var idx = $(this).data('idx');
+            if (cart[idx]) { cart[idx].qty++; window.sfSaveCart(cart); }
+        });
+        $(document).on('click', '.sf-cart-dec', function() {
+            var cart = window.sfGetCart();
+            var idx = $(this).data('idx');
+            if (cart[idx]) {
+                if (cart[idx].qty > 1) cart[idx].qty--; else cart.splice(idx, 1);
+                window.sfSaveCart(cart);
+            }
+        });
+        $(document).on('click', '.sf-cart-rem', function() {
+            var cart = window.sfGetCart();
+            cart.splice($(this).data('idx'), 1);
+            window.sfSaveCart(cart);
+        });
+
         // Quick View Modal
+        var activeQvProduct = null;
+        var activeQvVariant = null;
+
         $(document).on('click', '.sf-quickview-btn', function(e) {
             e.preventDefault();
             var id = $(this).data('id');
             var url = '{{ url('marketplace/quick-view') }}/' + id;
 
             $.get(url, function(res) {
+                activeQvProduct = res;
+                activeQvVariant = res.variants && res.variants[0] ? res.variants[0] : { label: 'Default', raw_price: res.raw_price, price: res.price, old_price: res.old_price };
+
                 $('#qvTitle').text(res.name);
-                $('#qvPrice').text(res.price);
-                $('#qvOldPrice').text(res.old_price);
+                $('#qvPrice').text(activeQvVariant.price);
+                $('#qvOldPrice').text(activeQvVariant.old_price);
                 $('#qvDesc').text(res.description);
                 $('#qvSku').text(res.sku);
                 $('#qvVariantLabel').text(res.variant_label + ':');
                 $('#qvQty').val(1);
                 $('#qvWishBtn').data('id', res.id);
-                $('#qvAddToCartBtn').attr('href', res.details_url);
 
                 if (res.in_stock) {
                     $('#qvStockBadge').html('<i class="las la-check"></i> @lang('In Stock')').show();
@@ -200,13 +316,16 @@
                     $thumbs.append($t);
                 });
 
-                // Variants
+                // Variants with dynamic price update
                 var $vars = $('#qvVariants').empty();
                 (res.variants || []).forEach(function(v, idx) {
-                    var $b = $('<button type="button" class="sf-variant-pill ' + (idx === 0 ? 'active' : '') + '">' + v + '</button>');
+                    var $b = $('<button type="button" class="sf-variant-pill ' + (idx === 0 ? 'active' : '') + '">' + v.label + '</button>');
                     $b.on('click', function() {
                         $('#qvVariants .sf-variant-pill').removeClass('active');
                         $(this).addClass('active');
+                        activeQvVariant = v;
+                        $('#qvPrice').text(v.price);
+                        $('#qvOldPrice').text(v.old_price);
                     });
                     $vars.append($b);
                 });
@@ -218,6 +337,21 @@
                 $('#qvShareWa').attr('href', 'https://api.whatsapp.com/send?text=' + shareUrl);
 
                 new bootstrap.Modal(document.getElementById('sfQuickViewModal')).show();
+            });
+        });
+
+        // Quick View Add To Cart
+        $('#qvAddToCartBtn').on('click', function(e) {
+            e.preventDefault();
+            if (!activeQvProduct || !activeQvVariant) return;
+            window.sfAddToCart({
+                id: activeQvProduct.id,
+                name: activeQvProduct.name,
+                price: activeQvVariant.raw_price,
+                variant: activeQvVariant.label,
+                qty: parseInt($('#qvQty').val(), 10) || 1,
+                image: activeQvProduct.images[0] || '',
+                url: activeQvProduct.details_url
             });
         });
     })(jQuery);

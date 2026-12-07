@@ -89,9 +89,9 @@
                     <span class="sf-icon-badge wish">0</span>
                 </a>
 
-                <a href="{{ route('marketplace.shop') }}" class="sf-icon-badge-btn" title="@lang('Cart')">
+                <a href="javascript:void(0)" class="sf-icon-badge-btn sf-open-cart-drawer" title="@lang('Cart')">
                     <i class="las la-shopping-cart"></i>
-                    <span class="sf-icon-badge">0</span>
+                    <span class="sf-icon-badge sf-cart-count">0</span>
                 </a>
 
                 <!-- Mobile Menu Trigger -->

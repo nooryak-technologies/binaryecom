@@ -308,16 +308,38 @@ class SiteController extends Controller
             $images[] = getImage(getFilePath('products') . '/' . $img->name, getFileSize('products'));
         }
 
+        $rawVariants = is_array($product->variants) && count($product->variants) ? $product->variants : ['500g', '1kg', '2kg'];
+        $basePrice   = (float) $product->price;
+        $variants    = [];
+        foreach ($rawVariants as $idx => $v) {
+            if (str_contains($v, ':')) {
+                [$vLabel, $vPrice] = array_pad(explode(':', $v, 2), 2, $basePrice);
+                $vPrice = (float) $vPrice;
+            } else {
+                $vLabel = $v;
+                $vPrice = $basePrice * ($idx + 1);
+            }
+            $variants[] = [
+                'label'         => trim($vLabel),
+                'raw_price'     => $vPrice,
+                'price'         => showAmount($vPrice),
+                'old_price'     => showAmount($vPrice * 1.15),
+            ];
+        }
+
         return response()->json([
             'id'            => $product->id,
             'name'          => __($product->name),
             'category'      => __(@$product->category->name),
-            'price'         => showAmount($product->price),
-            'old_price'     => showAmount($product->price * 1.15),
+            'raw_price'     => $variants[0]['raw_price'],
+            'price'         => $variants[0]['price'],
+            'old_price'     => $variants[0]['old_price'],
+            'cur_sym'       => gs('cur_sym'),
+            'cur_text'      => gs('cur_text'),
             'description'   => strLimit(strip_tags($product->description), 160),
             'sku'           => $product->sku ?: ('BE-' . str_pad($product->id, 6, '0', STR_PAD_LEFT)),
             'variant_label' => $product->variant_label ?: 'Select Pack',
-            'variants'      => $product->variants ?: ['500g', '1kg', '2kg'],
+            'variants'      => $variants,
             'in_stock'      => $product->quantity > 0,
             'bv'            => $product->bv,
             'images'        => $images,

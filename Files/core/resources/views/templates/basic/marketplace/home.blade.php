@@ -117,7 +117,7 @@
         </div>
 
         <div class="sf-cat-grid" id="sfCatTrack">
-            @foreach ($categories->take(7) as $category)
+            @foreach ($categories as $category)
                 @php
                     $catImg = $catFallbackImages[$category->id] ?? 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=160&q=80';
                 @endphp
@@ -207,7 +207,7 @@
 </section>
 
 <!-- 5. Newsletter Banner & 5 Trust Badges (Reference Image 5) -->
-<section class="py-4 mt-2">
+<section class="pt-4 pb-2 mt-2">
     <div class="container">
         <div class="sf-newsletter-box">
             <div class="sf-newsletter-left">

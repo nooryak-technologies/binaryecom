@@ -6,10 +6,29 @@
     foreach ($product->images ?? [] as $img) {
         $galleryImages->push(getImage(getFilePath('products') . '/' . $img->name, getFileSize('products')));
     }
-    $sku      = $product->sku ?: ('BE-' . str_pad($product->id, 6, '0', STR_PAD_LEFT));
-    $variants = is_array($product->variants) && count($product->variants) ? $product->variants : ['500g', '1kg', '2kg'];
-    $oldPrice = $product->price * 1.15;
-    $savings  = $oldPrice - $product->price;
+    $sku         = $product->sku ?: ('BE-' . str_pad($product->id, 6, '0', STR_PAD_LEFT));
+    $rawVariants = is_array($product->variants) && count($product->variants) ? $product->variants : ['500g', '1kg', '2kg'];
+    $basePrice   = (float) $product->price;
+    $variants    = [];
+    foreach ($rawVariants as $vIdx => $v) {
+        if (str_contains($v, ':')) {
+            [$vLabel, $vPrice] = array_pad(explode(':', $v, 2), 2, $basePrice);
+            $vPrice = (float) $vPrice;
+        } else {
+            $vLabel = $v;
+            $vPrice = $basePrice * ($vIdx + 1);
+        }
+        $variants[] = [
+            'label'     => trim($vLabel),
+            'raw_price' => $vPrice,
+            'price'     => showAmount($vPrice),
+            'old_price' => showAmount($vPrice * 1.15),
+            'save'      => showAmount(($vPrice * 1.15) - $vPrice),
+        ];
+    }
+    $firstVariant = $variants[0];
+    $oldPrice     = $firstVariant['raw_price'] * 1.15;
+    $savings      = $oldPrice - $firstVariant['raw_price'];
 @endphp
 
 <section class="pb-5">
@@ -57,8 +76,8 @@
                 </div>
 
                 <div class="d-flex align-items-baseline gap-2 mb-3">
-                    <span class="fw-bold" style="font-size:24px;color:#1d4ed8;">{{ showAmount($product->price) }}</span>
-                    <span class="text-muted text-decoration-line-through" style="font-size:17px;">{{ showAmount($oldPrice) }}</span>
+                    <span class="fw-bold" id="pdCurrentPrice" style="font-size:24px;color:#1d4ed8;">{{ $firstVariant['price'] }}</span>
+                    <span class="text-muted text-decoration-line-through" id="pdOldPrice" style="font-size:17px;">{{ $firstVariant['old_price'] }}</span>
                 </div>
 
                 <p class="text-muted mb-3" style="font-size:14px;line-height:1.6;">
@@ -78,8 +97,14 @@
                         <div class="fw-semibold mb-2" style="font-size:13.5px;color:#16324f;">{{ __($product->variant_label ?: 'Select Pack') }}:</div>
                         <div class="d-flex flex-wrap gap-2">
                             @foreach ($variants as $vIdx => $variant)
-                                <button type="button" class="sf-variant-pill {{ $vIdx === 0 ? 'active' : '' }}" data-variant="{{ $variant }}">
-                                    {{ $variant }}
+                                <button type="button"
+                                    class="sf-variant-pill {{ $vIdx === 0 ? 'active' : '' }}"
+                                    data-variant="{{ $variant['label'] }}"
+                                    data-raw-price="{{ $variant['raw_price'] }}"
+                                    data-price="{{ $variant['price'] }}"
+                                    data-old-price="{{ $variant['old_price'] }}"
+                                    data-save="{{ $variant['save'] }}">
+                                    {{ $variant['label'] }}
                                 </button>
                             @endforeach
                         </div>
@@ -95,7 +120,11 @@
                     </div>
 
                     @if ($product->quantity > 0)
-                        <button type="button" class="sf-pd-addcart-btn purchaseBtn" data-id="{{ $product->id }}" data-name="{{ $product->name }}">
+                        <button type="button" class="sf-pd-addcart-btn" id="pdAddToCartBtn"
+                            data-id="{{ $product->id }}"
+                            data-name="{{ __($product->name) }}"
+                            data-image="{{ $galleryImages->first() }}"
+                            data-url="{{ route('product.details', ['id' => $product->id, 'slug' => slug($product->name)]) }}">
                             <i class="las la-shopping-cart me-2"></i> @lang('Add To Cart')
                         </button>
                     @endif
@@ -125,10 +154,10 @@
                             </div>
                             <div class="text-end">
                                 <div class="d-flex align-items-baseline gap-2 justify-content-end">
-                                    <span class="text-white-50 text-decoration-line-through" style="font-size:13px;">{{ showAmount($oldPrice) }}</span>
-                                    <span class="fw-bold" style="font-size:19px;color:#4ade80;">{{ showAmount($product->price) }}</span>
+                                    <span class="text-white-50 text-decoration-line-through" id="pdBuyOldPrice" style="font-size:13px;">{{ $firstVariant['old_price'] }}</span>
+                                    <span class="fw-bold" id="pdBuyPrice" style="font-size:19px;color:#4ade80;">{{ $firstVariant['price'] }}</span>
                                 </div>
-                                <span class="sf-save-pill">@lang('Save') {{ showAmount($savings) }}</span>
+                                <span class="sf-save-pill" id="pdSavePill">@lang('Save') {{ $firstVariant['save'] }}</span>
                             </div>
                         </div>
                     </div>
@@ -250,10 +279,34 @@
         $('#sfPdMainImg').attr('src', $(this).data('src'));
     });
 
-    // Variant selection
+    // Variant selection + dynamic price update
+    var selectedVariant = $('.sf-variant-pill.active').data('variant') || 'Default';
+    var selectedRawPrice = parseFloat($('.sf-variant-pill.active').data('raw-price')) || {{ $firstVariant['raw_price'] }};
+
     $('.sf-variant-pill').on('click', function() {
         $('.sf-variant-pill').removeClass('active');
         $(this).addClass('active');
+        selectedVariant = $(this).data('variant');
+        selectedRawPrice = parseFloat($(this).data('raw-price')) || selectedRawPrice;
+
+        $('#pdCurrentPrice').text($(this).data('price'));
+        $('#pdOldPrice').text($(this).data('old-price'));
+        $('#pdBuyPrice').text($(this).data('price'));
+        $('#pdBuyOldPrice').text($(this).data('old-price'));
+        $('#pdSavePill').text('@lang('Save') ' + $(this).data('save'));
+    });
+
+    // Add To Cart (stores in Cart Drawer / localStorage)
+    $('#pdAddToCartBtn').on('click', function() {
+        window.sfAddToCart({
+            id: $(this).data('id'),
+            name: $(this).data('name'),
+            price: selectedRawPrice,
+            variant: selectedVariant,
+            qty: parseInt($('.cart-count').val(), 10) || 1,
+            image: $(this).data('image'),
+            url: $(this).data('url')
+        });
     });
 
     // Quantity stepper
