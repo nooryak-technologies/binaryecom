@@ -149,7 +149,7 @@
         <div class="row row-cols-2 row-cols-md-3 row-cols-xl-6 g-3" id="popularProductGrid">
             @foreach ($popularProducts as $idx => $product)
                 <div class="col sf-pop-card-wrap {{ $idx >= 6 ? 'd-none' : '' }}" data-cat="{{ $product->category_id }}" data-idx="{{ $idx }}">
-                    @include($activeTemplate . 'partials.product_card', ['product' => $product, 'showMeta' => false])
+                    @include($activeTemplate . 'partials.product_card', ['product' => $product, 'showMeta' => true])
                 </div>
             @endforeach
         </div>

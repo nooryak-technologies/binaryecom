@@ -1692,15 +1692,64 @@ body.organic-body {
         opacity: 1;
         transform: none;
     }
+    /* Mobile Hero: Text card on top, image below, dots centered */
+    .sf-hero-main {
+        height: auto !important;
+        background: transparent !important;
+        overflow: hidden;
+    }
     .sf-hero-slide {
-        padding: 24px 20px;
-        min-height: 280px;
+        flex-direction: column-reverse;
+        padding: 0;
+        gap: 14px;
+        min-height: auto;
+        align-items: stretch;
+    }
+    .sf-hero-main-bg {
+        position: static;
+        width: 100%;
+        height: 210px;
+        border-radius: 14px;
+        object-fit: cover;
+    }
+    .sf-hero-content {
+        max-width: 100%;
+        background: #ffffff;
+        border: 1px solid #eef2f6;
+        border-radius: 14px;
+        padding: 20px;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+    .sf-hero-pill {
+        background: transparent;
+        color: var(--sf-green-dark);
+        padding: 0;
+        font-size: 13px;
+        margin-bottom: 8px;
     }
     .sf-hero-title {
-        font-size: 26px;
+        font-size: 24px;
+        margin-bottom: 14px;
+    }
+    .sf-btn-green {
+        background: var(--sf-green-dark);
+    }
+    .sf-hero-dots {
+        position: static;
+        justify-content: center;
+        margin-top: 12px;
+    }
+    /* Hide Newsletter CTA Image on Mobile */
+    .sf-newsletter-right {
+        display: none !important;
+    }
+    .sf-newsletter-box {
+        height: auto;
+        border-radius: 14px;
     }
     .sf-newsletter-left {
         padding: 28px 22px;
+        border-radius: 14px;
     }
     .sf-newsletter-form {
         flex-direction: column;
@@ -1726,5 +1775,49 @@ body.organic-body {
         flex-direction: row;
         width: 100%;
         overflow-x: auto;
+    }
+}
+
+@media (max-width: 767px) {
+    /* Featured Categories: 2-column horizontal slider on mobile */
+    .sf-cat-grid {
+        display: grid;
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: calc(50% - 6px);
+        gap: 12px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+    .sf-cat-grid::-webkit-scrollbar {
+        display: none;
+    }
+    /* Product Card Mobile Layout (Image 5) */
+    .sf-product-card {
+        padding: 12px;
+    }
+    .sf-product-img-box {
+        height: 120px;
+        margin-bottom: 10px;
+    }
+    .sf-product-actions {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+    .sf-qty-stepper {
+        justify-content: center;
+        max-width: 120px;
+        margin: 0 auto;
+        height: 34px;
+    }
+    .sf-buy-btn {
+        width: 100%;
+        height: 36px;
+        flex: none;
+    }
+    .sf-trust-grid {
+        grid-template-columns: 1fr;
     }
 }
