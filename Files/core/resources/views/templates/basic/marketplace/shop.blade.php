@@ -42,7 +42,7 @@
                     </a>
                     @foreach ($categories as $category)
                         @php
-                            $imgUrl = $catFallbackImages[$category->id] ?? 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=120&q=80';
+                            $imgUrl = $category->image ? getImage(getFilePath('category') . '/' . $category->image, getFileSize('category')) : ($catFallbackImages[$category->id] ?? 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=120&q=80');
                         @endphp
                         <a href="{{ route('marketplace.shop', $category->id) }}" class="sf-circle-cat-item {{ $categoryId == $category->id ? 'active' : '' }}">
                             <div class="sf-circle-ring">
@@ -79,7 +79,7 @@
 
                         @foreach ($categories as $category)
                             @php
-                                $imgUrl = $catFallbackImages[$category->id] ?? 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=120&q=80';
+                                $imgUrl = $category->image ? getImage(getFilePath('category') . '/' . $category->image, getFileSize('category')) : ($catFallbackImages[$category->id] ?? 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=120&q=80');
                             @endphp
                             <label class="sf-cat-radio-row" onclick="location='{{ route('marketplace.shop', $category->id) }}';">
                                 <span class="sf-cat-radio-left">

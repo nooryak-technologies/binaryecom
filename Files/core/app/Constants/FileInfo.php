@@ -84,6 +84,10 @@ class FileInfo
         'size' => '530x590',
         'thumb' => '270x300'
     ];
+        $data['category'] = [
+            'path' => 'assets/images/category',
+            'size' => '300x300'
+        ];
         return $data;
 	}
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Models\Category;
+use App\Rules\FileTypeValidate;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 
@@ -19,7 +20,8 @@ class CategoryController extends Controller
     public function store(Request $request, $id = 0)
     {
         $request->validate([
-            'name' => 'required',
+            'name'  => 'required',
+            'image' => ['nullable', 'image', new FileTypeValidate(['jpg', 'jpeg', 'png', 'webp'])],
         ]);
 
         if (!$id) {
@@ -28,6 +30,15 @@ class CategoryController extends Controller
         } else {
             $notification = 'Category updated successfully';
             $category     = Category::findOrFail($id);
+        }
+
+        if ($request->hasFile('image')) {
+            try {
+                $category->image = fileUploader($request->image, getFilePath('category'), getFileSize('category'), @$category->image);
+            } catch (\Exception $exp) {
+                $notify[] = ['error', 'Couldn\'t upload category image'];
+                return back()->withNotify($notify);
+            }
         }
 
         $category->name = $request->name;

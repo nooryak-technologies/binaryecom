@@ -26,17 +26,17 @@
                 <div class="col-lg-6 hero-content">
                     <div class="hero-subtitle">
                         <i class="las la-leaf text-success"></i>
-                        {{ __(@$bannerContent->data_values->subtitle ?? 'Pure Products. Real Health.') }}
+                        {{ __(gs('site_name')) }}
                     </div>
                     <h1 class="hero-title">
                         {{ __(@$bannerContent->data_values->heading ?? 'Build A Business That Nourishes Lives') }}
                     </h1>
                     <p class="hero-description">
-                        {{ __(@$bannerContent->data_values->description ?? 'Join our Binary E-Commerce & Wellness platform where natural, high-quality products meet sustainable network rewards.') }}
+                        {{ __(@$bannerContent->data_values->sub_heading ?? 'Join our Binary E-Commerce & Wellness platform where natural, high-quality products meet sustainable network rewards.') }}
                     </p>
                     <div class="d-flex flex-wrap gap-3">
-                        <a href="{{ route('user.register') }}" class="btn-primary-custom">
-                            @lang('Start Your Journey') <i class="las la-arrow-right"></i>
+                        <a href="{{ @$bannerContent->data_values->left_button_link ? url(@$bannerContent->data_values->left_button_link) : route('user.register') }}" class="btn-primary-custom">
+                            {{ __(@$bannerContent->data_values->left_button ?? 'Start Your Journey') }} <i class="las la-arrow-right"></i>
                         </a>
                         <a href="{{ route('marketplace.home') }}" class="btn-secondary-custom">
                             @lang('Visit Our Marketplace') <i class="las la-shopping-bag"></i>
@@ -66,7 +66,7 @@
                 <div class="col-lg-6 hero-image-container">
                     <div class="position-relative">
                         <div class="hero-decorative-shape"></div>
-                        <img src="{{ asset('assets/templates/basic/images/organic_grocery_hero.png') }}" alt="{{ __(gs('site_name')) }}" class="hero-main-img">
+                        <img src="{{ frontendImage('banner', @$bannerContent->data_values->image, '1920x1280') }}" alt="{{ __(gs('site_name')) }}" class="hero-main-img">
                         <div class="trusted-widget">
                             <div class="trusted-avatars">
                                 <div class="trusted-avatar" style="background-image: url('{{ asset('assets/images/default-user.png') }}');"></div>

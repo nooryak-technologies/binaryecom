@@ -9,6 +9,7 @@
                             <thead>
                                 <tr>
                                     <th>@lang('S.N')</th>
+                                    <th>@lang('Image')</th>
                                     <th>@lang('Name')</th>
                                     <th>@lang('Status')</th>
                                     <th>@lang('Action')</th>
@@ -19,6 +20,9 @@
                                     <tr>
                                         <td>
                                             {{ $categories->firstItem() + $loop->index }}
+                                        </td>
+                                        <td>
+                                            <img src="{{ getImage(getFilePath('category') . '/' . $category->image, getFileSize('category')) }}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:6px;">
                                         </td>
                                         <td>
                                             {{ __($category->name) }}
@@ -81,6 +85,12 @@
                         <div class="form-group">
                             <label>@lang('Name')</label>
                             <input class="form-control" name="name" value="{{ old('name') }}" type="text" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>@lang('Category Image')</label>
+                            <input class="form-control" name="image" type="file" accept=".jpg,.jpeg,.png,.webp">
+                            <small class="text-muted">@lang('Recommended size: 300x300px')</small>
                         </div>
 
                     </div>

@@ -2,7 +2,10 @@
 
 @section('content')
 @php
-    $banner = getContent('banner.content', true);
+    $banner     = getContent('banner.content', true);
+    $mpBanner   = getContent('marketplace_banner.content', true);
+    $heroSlides = getContent('marketplace_banner.element', false, orderById: true);
+    $newsletter = getContent('newsletter.content', true);
 
     $catFallbackImages = [
         1  => 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=160&q=80',
@@ -25,51 +28,65 @@
             <div class="col-lg-8">
                 <div class="sf-hero-main" id="sfHeroCarousel">
                     <div class="sf-hero-slides" id="sfHeroSlides">
-                        <!-- Slide 1 -->
-                        <div class="sf-hero-slide">
-                            <img src="{{ asset('assets/templates/basic/images/organic_grocery_hero.png') }}" alt="Fresh Organic Products" class="sf-hero-main-bg">
-                            <div class="sf-hero-content">
-                                <span class="sf-hero-pill">
-                                    {{ __(@$banner->data_values->subtitle ?? 'Get daily fresh organic Millets delivered to your doorstep') }}
-                                </span>
-                                <h1 class="sf-hero-title">
-                                    {{ __(@$banner->data_values->heading ?? 'Fresh South Organic Millets & Powders') }}
-                                </h1>
-                                <a href="{{ route('marketplace.shop') }}" class="sf-btn-green">
-                                    @lang('Shop Now')
-                                </a>
+                        @if ($heroSlides->count())
+                            @foreach ($heroSlides as $sIdx => $slide)
+                                <div class="sf-hero-slide">
+                                    <img src="{{ frontendImage('marketplace_banner', @$slide->data_values->image, '1200x540') }}" alt="{{ __(@$slide->data_values->heading) }}" class="sf-hero-main-bg">
+                                    <div class="sf-hero-content">
+                                        @if (@$slide->data_values->badge_text)
+                                            <span class="sf-hero-pill">{{ __(@$slide->data_values->badge_text) }}</span>
+                                        @endif
+                                        @if ($sIdx === 0)
+                                            <h1 class="sf-hero-title">{{ __(@$slide->data_values->heading) }}</h1>
+                                        @else
+                                            <h2 class="sf-hero-title">{{ __(@$slide->data_values->heading) }}</h2>
+                                        @endif
+                                        <a href="{{ @$slide->data_values->button_link ?: route('marketplace.shop') }}" class="sf-btn-green">
+                                            {{ __(@$slide->data_values->button_text ?: 'Shop Now') }}
+                                        </a>
+                                    </div>
+                                </div>
+                            @endforeach
+                        @else
+                            <!-- Fallback Slides until Admin adds Marketplace Hero Slides -->
+                            <div class="sf-hero-slide">
+                                <img src="{{ @$banner->data_values->image ? frontendImage('banner', @$banner->data_values->image, '1920x1280') : asset('assets/templates/basic/images/organic_grocery_hero.png') }}" alt="Fresh Organic Products" class="sf-hero-main-bg">
+                                <div class="sf-hero-content">
+                                    <span class="sf-hero-pill">
+                                        {{ __(@$banner->data_values->sub_heading ?? 'Get daily fresh organic Millets delivered to your doorstep') }}
+                                    </span>
+                                    <h1 class="sf-hero-title">
+                                        {{ __(@$banner->data_values->heading ?? 'Fresh South Organic Millets & Powders') }}
+                                    </h1>
+                                    <a href="{{ route('marketplace.shop') }}" class="sf-btn-green">
+                                        @lang('Shop Now')
+                                    </a>
+                                </div>
                             </div>
-                        </div>
-
-                        <!-- Slide 2 -->
-                        <div class="sf-hero-slide">
-                            <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=80" alt="Organic Vegetables & Fruits" class="sf-hero-main-bg">
-                            <div class="sf-hero-content">
-                                <span class="sf-hero-pill">@lang('100% Farm Fresh & Chemical Free')</span>
-                                <h2 class="sf-hero-title">@lang('Pure Organic Fruits, Greens & Herbs')</h2>
-                                <a href="{{ route('marketplace.shop', 1) }}" class="sf-btn-green">
-                                    @lang('Explore Fresh')
-                                </a>
+                            <div class="sf-hero-slide">
+                                <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=80" alt="Organic Vegetables & Fruits" class="sf-hero-main-bg">
+                                <div class="sf-hero-content">
+                                    <span class="sf-hero-pill">@lang('100% Farm Fresh & Chemical Free')</span>
+                                    <h2 class="sf-hero-title">@lang('Pure Organic Fruits, Greens & Herbs')</h2>
+                                    <a href="{{ route('marketplace.shop', 1) }}" class="sf-btn-green">@lang('Explore Fresh')</a>
+                                </div>
                             </div>
-                        </div>
-
-                        <!-- Slide 3 -->
-                        <div class="sf-hero-slide">
-                            <img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=1200&q=80" alt="Whole Grains & Pulses" class="sf-hero-main-bg">
-                            <div class="sf-hero-content">
-                                <span class="sf-hero-pill">@lang('Earn BV on Every Purchase')</span>
-                                <h2 class="sf-hero-title">@lang('Wholesome Grains, Oils & Dry Fruits')</h2>
-                                <a href="{{ route('marketplace.shop', 2) }}" class="sf-btn-green">
-                                    @lang('Order Today')
-                                </a>
+                            <div class="sf-hero-slide">
+                                <img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=1200&q=80" alt="Whole Grains & Pulses" class="sf-hero-main-bg">
+                                <div class="sf-hero-content">
+                                    <span class="sf-hero-pill">@lang('Earn BV on Every Purchase')</span>
+                                    <h2 class="sf-hero-title">@lang('Wholesome Grains, Oils & Dry Fruits')</h2>
+                                    <a href="{{ route('marketplace.shop', 2) }}" class="sf-btn-green">@lang('Order Today')</a>
+                                </div>
                             </div>
-                        </div>
+                        @endif
                     </div>
 
                     <div class="sf-hero-dots" id="sfHeroDots">
-                        <span class="sf-hero-dot active" data-slide="0"></span>
-                        <span class="sf-hero-dot" data-slide="1"></span>
-                        <span class="sf-hero-dot" data-slide="2"></span>
+                        @php $slideCount = $heroSlides->count() ?: 3; @endphp
+                        @for ($d = 0; $d < $slideCount; $d++)
+                            <span class="sf-hero-dot {{ $d === 0 ? 'active' : '' }}" data-slide="{{ $d }}"></span>
+                        @endfor
                     </div>
                 </div>
             </div>
@@ -77,20 +94,20 @@
             <div class="col-lg-4">
                 <div class="sf-promo-stack">
                     <div class="sf-promo-card">
-                        <img src="https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=600&q=80" alt="20% Discount" class="sf-promo-card-bg">
+                        <img src="{{ @$mpBanner->data_values->promo_one_image ? frontendImage('marketplace_banner', @$mpBanner->data_values->promo_one_image, '600x300') : 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=600&q=80' }}" alt="Promo 1" class="sf-promo-card-bg">
                         <div class="sf-promo-card-content">
-                            <h4>@lang('GET 20% DISCOUNT')</h4>
-                            <a href="{{ route('marketplace.shop', 6) }}" class="sf-btn-navy">
+                            <h4>{{ __(@$mpBanner->data_values->promo_one_title ?? 'GET 20% DISCOUNT') }}</h4>
+                            <a href="{{ @$mpBanner->data_values->promo_one_link ?: route('marketplace.shop', 6) }}" class="sf-btn-navy">
                                 @lang('Explore More') <i class="las la-arrow-right"></i>
                             </a>
                         </div>
                     </div>
 
                     <div class="sf-promo-card">
-                        <img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&q=80" alt="10% Discount" class="sf-promo-card-bg">
+                        <img src="{{ @$mpBanner->data_values->promo_two_image ? frontendImage('marketplace_banner', @$mpBanner->data_values->promo_two_image, '600x300') : 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&q=80' }}" alt="Promo 2" class="sf-promo-card-bg">
                         <div class="sf-promo-card-content">
-                            <h4>@lang('GET 10% DISCOUNT')</h4>
-                            <a href="{{ route('marketplace.shop', 2) }}" class="sf-btn-navy">
+                            <h4>{{ __(@$mpBanner->data_values->promo_two_title ?? 'GET 10% DISCOUNT') }}</h4>
+                            <a href="{{ @$mpBanner->data_values->promo_two_link ?: route('marketplace.shop', 2) }}" class="sf-btn-navy">
                                 @lang('Explore More') <i class="las la-arrow-right"></i>
                             </a>
                         </div>
@@ -119,7 +136,7 @@
         <div class="sf-cat-grid" id="sfCatTrack">
             @foreach ($categories as $category)
                 @php
-                    $catImg = $catFallbackImages[$category->id] ?? 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=160&q=80';
+                    $catImg = $category->image ? getImage(getFilePath('category') . '/' . $category->image, getFileSize('category')) : ($catFallbackImages[$category->id] ?? 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=160&q=80');
                 @endphp
                 <a href="{{ route('marketplace.shop', $category->id) }}" class="sf-cat-card">
                     <div class="sf-cat-img-wrap">
@@ -163,12 +180,12 @@
             <div class="col-lg-3">
                 <div class="sf-side-promo">
                     <div>
-                        <h4>@lang('Get 5% Discount')</h4>
-                        <a href="{{ route('marketplace.shop') }}" class="sf-btn-orange-sm">
+                        <h4>{{ __(@$mpBanner->data_values->side_promo_title ?? 'Get 5% Discount') }}</h4>
+                        <a href="{{ @$mpBanner->data_values->side_promo_link ?: route('marketplace.shop') }}" class="sf-btn-orange-sm">
                             @lang('Shop') <i class="las la-caret-right"></i>
                         </a>
                     </div>
-                    <img src="https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=360&q=80" alt="5% Discount" class="sf-side-promo-img">
+                    <img src="{{ @$mpBanner->data_values->side_promo_image ? frontendImage('marketplace_banner', @$mpBanner->data_values->side_promo_image, '400x400') : 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=360&q=80' }}" alt="Discount" class="sf-side-promo-img">
                 </div>
             </div>
 
@@ -211,15 +228,15 @@
     <div class="container">
         <div class="sf-newsletter-box">
             <div class="sf-newsletter-left">
-                <h3>@lang('Subscribe to Our Newsletter and Enjoy Weekly 50% Discount Offer')</h3>
-                <p>@lang('Start Your Daily Shopping with') {{ __(gs('site_name')) }}</p>
+                <h3>{{ __(@$newsletter->data_values->heading ?? 'Subscribe to Our Newsletter and Enjoy Weekly 50% Discount Offer') }}</h3>
+                <p>{{ __(@$newsletter->data_values->sub_heading ?? ('Start Your Daily Shopping with ' . gs('site_name'))) }}</p>
                 <form action="{{ route('marketplace.shop') }}" method="GET" class="sf-newsletter-form">
                     <input type="email" name="email" placeholder="@lang('Your email address')" required>
-                    <button type="submit">@lang('Continue Your Shopping')</button>
+                    <button type="submit">{{ __(@$newsletter->data_values->button_text ?? 'Continue Your Shopping') }}</button>
                 </form>
             </div>
             <div class="sf-newsletter-right">
-                <img src="{{ asset('assets/templates/basic/images/organic_grocery_hero.png') }}" alt="Fresh Groceries">
+                <img src="{{ @$newsletter->data_values->image ? frontendImage('newsletter', @$newsletter->data_values->image, '600x400') : asset('assets/templates/basic/images/organic_grocery_hero.png') }}" alt="Fresh Groceries">
             </div>
         </div>
 

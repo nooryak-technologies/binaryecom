@@ -305,5 +305,56 @@
                 }
             }
         }
+    },
+    "marketplace_banner": {
+        "builder": true,
+        "no_selection": true,
+        "name": "Marketplace Hero & Promo",
+        "content": {
+            "images": {
+                "promo_one_image": {
+                    "size": "600x300"
+                },
+                "promo_two_image": {
+                    "size": "600x300"
+                },
+                "side_promo_image": {
+                    "size": "400x400"
+                }
+            },
+            "promo_one_title": "text",
+            "promo_one_link": "text",
+            "promo_two_title": "text",
+            "promo_two_link": "text",
+            "side_promo_title": "text",
+            "side_promo_link": "text"
+        },
+        "element": {
+            "images": {
+                "image": {
+                    "size": "1200x540"
+                }
+            },
+            "badge_text": "text",
+            "heading": "text",
+            "button_text": "text",
+            "button_link": "text",
+            "modal": false
+        }
+    },
+    "newsletter": {
+        "builder": true,
+        "no_selection": true,
+        "name": "Marketplace Newsletter",
+        "content": {
+            "images": {
+                "image": {
+                    "size": "600x400"
+                }
+            },
+            "heading": "text",
+            "sub_heading": "text",
+            "button_text": "text"
+        }
     }
 }
