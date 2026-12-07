@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use Carbon\Carbon;
 use App\Models\Page;
 use App\Models\User;
+use App\Models\Order;
 use App\Models\Coupon;
 use App\Models\Product;
+use App\Models\Transaction;
 use App\Models\Category;
 use App\Models\Frontend;
 use App\Models\Language;
@@ -346,6 +348,244 @@ class SiteController extends Controller
             'images'        => $images,
             'details_url'   => route('product.details', ['id' => $product->id, 'slug' => slug($product->name)]),
         ]);
+    }
+
+    private function resolveVariantPrice(Product $product, ?string $variantLabel): array
+    {
+        $rawVariants = is_array($product->variants) && count($product->variants) ? $product->variants : ['500g', '1kg', '2kg'];
+        $basePrice   = (float) $product->price;
+
+        foreach ($rawVariants as $idx => $v) {
+            if (str_contains($v, ':')) {
+                [$label, $price] = array_pad(explode(':', $v, 2), 2, $basePrice);
+                $price = (float) $price;
+            } else {
+                $label = $v;
+                $price = $basePrice * ($idx + 1);
+            }
+            if ($variantLabel && strcasecmp(trim($label), trim($variantLabel)) === 0) {
+                return ['label' => trim($label), 'price' => $price];
+            }
+        }
+
+        // Default to first variant or base price
+        $first = $rawVariants[0];
+        if (str_contains($first, ':')) {
+            [$label, $price] = array_pad(explode(':', $first, 2), 2, $basePrice);
+            return ['label' => trim($label), 'price' => (float) $price];
+        }
+        return ['label' => trim($first), 'price' => $basePrice];
+    }
+
+    public function checkout()
+    {
+        $pageTitle = "Checkout";
+        $user      = auth()->user();
+        $coupons   = Coupon::active()->get();
+
+        $buyNowItem = null;
+        if (request()->product_id) {
+            $product = Product::active()->hasCategory()->find(request()->product_id);
+            if ($product) {
+                $qty      = max(1, (int) request('qty', 1));
+                $resolved = $this->resolveVariantPrice($product, request('variant'));
+                $buyNowItem = [
+                    'id'      => $product->id,
+                    'name'    => __($product->name),
+                    'price'   => $resolved['price'],
+                    'variant' => $resolved['label'],
+                    'qty'     => $qty,
+                    'image'   => getImage(getFilePath('products') . '/' . $product->thumbnail, getFileSize('products')),
+                    'url'     => route('product.details', ['id' => $product->id, 'slug' => slug($product->name)]),
+                ];
+            }
+        }
+
+        return view('Template::marketplace.checkout', compact('pageTitle', 'user', 'coupons', 'buyNowItem'));
+    }
+
+    public function applyCoupon(Request $request)
+    {
+        $request->validate([
+            'code'     => 'required|string|max:50',
+            'subtotal' => 'required|numeric|gt:0',
+        ]);
+
+        $coupon = Coupon::active()->where('code', strtoupper(trim($request->code)))->first();
+        if (!$coupon) {
+            return response()->json(['success' => false, 'message' => 'Invalid or expired coupon code.']);
+        }
+
+        if ($request->subtotal < $coupon->min_order) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Minimum order of ' . showAmount($coupon->min_order) . ' required for this coupon.',
+            ]);
+        }
+
+        $discount = $coupon->discount_type == 1
+            ? round(($request->subtotal * $coupon->discount_amount) / 100, 2)
+            : min((float) $coupon->discount_amount, (float) $request->subtotal);
+
+        return response()->json([
+            'success'      => true,
+            'code'         => $coupon->code,
+            'discount'     => $discount,
+            'discount_fmt' => showAmount($discount),
+            'total_fmt'    => showAmount(max(0, $request->subtotal - $discount)),
+            'message'      => 'Coupon ' . $coupon->code . ' applied!',
+        ]);
+    }
+
+    public function placeOrder(Request $request)
+    {
+        $request->validate([
+            'name'             => 'required|string|max:150',
+            'email'            => 'required|email|max:150',
+            'phone'            => 'required|string|max:50',
+            'shipping_address' => 'required|string|max:500',
+            'payment_method'   => 'required|in:cod,wallet',
+            'items'            => 'required|string',
+        ]);
+
+        $rawItems = json_decode($request->items, true);
+        if (!is_array($rawItems) || !count($rawItems)) {
+            $notify[] = ['error', 'Your cart is empty.'];
+            return back()->withNotify($notify);
+        }
+
+        $user = auth()->user();
+        if ($request->payment_method === 'wallet' && !$user) {
+            $notify[] = ['error', 'Please login to pay with your wallet balance, or choose Cash on Delivery.'];
+            return back()->withNotify($notify);
+        }
+
+        $resolvedItems = [];
+        $subtotal      = 0;
+
+        foreach ($rawItems as $item) {
+            $productId = (int) ($item['id'] ?? 0);
+            $qty       = max(1, (int) ($item['qty'] ?? 1));
+            $product   = Product::active()->hasCategory()->find($productId);
+
+            if (!$product) {
+                $notify[] = ['error', 'One of the selected products is no longer available.'];
+                return back()->withNotify($notify);
+            }
+            if ($qty > $product->quantity) {
+                $notify[] = ['error', $product->name . ' does not have enough stock available.'];
+                return back()->withNotify($notify);
+            }
+
+            $variantInfo = $this->resolveVariantPrice($product, $item['variant'] ?? null);
+            $lineSub     = $variantInfo['price'] * $qty;
+            $subtotal   += $lineSub;
+
+            $resolvedItems[] = [
+                'product'  => $product,
+                'qty'      => $qty,
+                'variant'  => $variantInfo['label'],
+                'price'    => $variantInfo['price'],
+                'subtotal' => $lineSub,
+            ];
+        }
+
+        // Coupon validation
+        $couponCode     = null;
+        $totalDiscount  = 0;
+        if ($request->coupon_code) {
+            $coupon = Coupon::active()->where('code', strtoupper(trim($request->coupon_code)))->first();
+            if ($coupon && $subtotal >= $coupon->min_order) {
+                $couponCode    = $coupon->code;
+                $totalDiscount = $coupon->discount_type == 1
+                    ? round(($subtotal * $coupon->discount_amount) / 100, 2)
+                    : min((float) $coupon->discount_amount, $subtotal);
+            }
+        }
+
+        $grandTotal = max(0, round($subtotal - $totalDiscount, 2));
+
+        if ($request->payment_method === 'wallet' && $user->balance < $grandTotal) {
+            $notify[] = ['error', 'Wallet balance is not sufficient. Please deposit funds or choose Cash on Delivery.'];
+            return back()->withNotify($notify);
+        }
+
+        $trx = getTrx();
+
+        if ($request->payment_method === 'wallet') {
+            $user->balance -= $grandTotal;
+            $user->save();
+
+            $transaction               = new Transaction();
+            $transaction->user_id      = $user->id;
+            $transaction->amount       = $grandTotal;
+            $transaction->post_balance = $user->balance;
+            $transaction->charge       = 0;
+            $transaction->trx_type     = '-';
+            $transaction->details      = 'Marketplace order #' . $trx;
+            $transaction->trx          = $trx;
+            $transaction->save();
+        }
+
+        $remainingDiscount = $totalDiscount;
+        foreach ($resolvedItems as $idx => $entry) {
+            $product = $entry['product'];
+            $product->quantity -= $entry['qty'];
+            $product->save();
+
+            // Allocate discount proportionally across items
+            if ($idx === count($resolvedItems) - 1) {
+                $itemDiscount = $remainingDiscount;
+            } else {
+                $itemDiscount = $subtotal > 0 ? round(($entry['subtotal'] / $subtotal) * $totalDiscount, 2) : 0;
+                $remainingDiscount -= $itemDiscount;
+            }
+
+            $order                   = new Order();
+            $order->user_id          = $user ? $user->id : 0;
+            $order->product_id       = $product->id;
+            $order->quantity         = $entry['qty'];
+            $order->variant          = $entry['variant'];
+            $order->price            = $entry['price'];
+            $order->total_price      = max(0, round($entry['subtotal'] - $itemDiscount, 2));
+            $order->coupon_code      = $couponCode;
+            $order->discount_amount  = $itemDiscount;
+            $order->payment_method   = $request->payment_method;
+            $order->guest_name       = $request->name;
+            $order->guest_email      = $request->email;
+            $order->guest_phone      = $request->phone;
+            $order->shipping_address = $request->shipping_address;
+            $order->trx              = $trx;
+            $order->status           = Status::ORDER_PENDING;
+            $order->save();
+        }
+
+        $adminNotification            = new AdminNotification();
+        $adminNotification->user_id   = $user ? $user->id : 0;
+        $adminNotification->title     = ($user ? $user->username : 'Guest (' . $request->name . ')') . ' placed an order #' . $trx;
+        $adminNotification->click_url = urlPath('admin.order.index');
+        $adminNotification->save();
+
+        if ($user) {
+            notify($user, 'ORDER_PLACED', [
+                'product_name' => $resolvedItems[0]['product']->name,
+                'quantity'     => count($resolvedItems) > 1 ? count($resolvedItems) . ' items' : $resolvedItems[0]['qty'],
+                'price'        => showAmount($resolvedItems[0]['price'], currencyFormat: false),
+                'total_price'  => showAmount($grandTotal, currencyFormat: false),
+                'trx'          => $trx,
+            ]);
+        }
+
+        $notify[] = ['success', 'Order placed successfully!'];
+        return to_route('marketplace.order.success', $trx)->withNotify($notify);
+    }
+
+    public function orderSuccess($trx)
+    {
+        $pageTitle = "Order Confirmation";
+        $orders    = Order::where('trx', $trx)->with('product')->get();
+        abort_if($orders->isEmpty(), 404);
+        return view('Template::marketplace.order_success', compact('pageTitle', 'orders', 'trx'));
     }
 
     public function productDetails($id)

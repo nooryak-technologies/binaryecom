@@ -39,6 +39,10 @@ Route::controller('SiteController')->group(function () {
         Route::get('/faq', 'marketplaceFaq')->name('faq');
         Route::get('/contact', 'marketplaceContact')->name('contact');
         Route::get('/quick-view/{id}', 'quickView')->name('quick.view');
+        Route::get('/checkout', 'checkout')->name('checkout');
+        Route::post('/checkout/apply-coupon', 'applyCoupon')->name('coupon.apply');
+        Route::post('/checkout/place-order', 'placeOrder')->name('order.place');
+        Route::get('/order-success/{trx}', 'orderSuccess')->name('order.success');
     });
 
     Route::get('/products/{catId?}', 'marketplaceShop')->name('products');

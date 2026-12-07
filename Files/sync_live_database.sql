@@ -43,3 +43,14 @@ INSERT IGNORE INTO `coupons` (`id`, `code`, `title`, `subtitle`, `badge_text`, `
 (1, '2027', 'New Year', 'For All Prepaid Orders', 'SPECIAL OFFER', 1, 10.00, 0.00, 1, NOW(), NOW()),
 (2, 'BF123', 'Black Friday', 'On Orders Above 100.00', 'SPECIAL OFFER', 1, 15.00, 100.00, 1, NOW(), NOW()),
 (3, 'XMAS10', 'Christmas', 'On Orders Above 199.00', 'EXCLUSIVE OFFER', 2, 50.00, 199.00, 1, NOW(), NOW());
+
+-- 4. Guest Checkout, Variant, Coupon & Payment Method columns on orders
+ALTER TABLE `orders`
+  ADD COLUMN IF NOT EXISTS `variant` VARCHAR(100) NULL AFTER `quantity`,
+  ADD COLUMN IF NOT EXISTS `coupon_code` VARCHAR(50) NULL AFTER `total_price`,
+  ADD COLUMN IF NOT EXISTS `discount_amount` DECIMAL(28,8) NOT NULL DEFAULT 0.00000000 AFTER `coupon_code`,
+  ADD COLUMN IF NOT EXISTS `payment_method` VARCHAR(30) NOT NULL DEFAULT 'cod' AFTER `discount_amount`,
+  ADD COLUMN IF NOT EXISTS `guest_name` VARCHAR(150) NULL AFTER `payment_method`,
+  ADD COLUMN IF NOT EXISTS `guest_email` VARCHAR(150) NULL AFTER `guest_name`,
+  ADD COLUMN IF NOT EXISTS `guest_phone` VARCHAR(50) NULL AFTER `guest_email`,
+  ADD COLUMN IF NOT EXISTS `shipping_address` TEXT NULL AFTER `guest_phone`;

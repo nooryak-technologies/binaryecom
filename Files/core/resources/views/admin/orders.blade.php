@@ -23,11 +23,18 @@
                                     <tr>
 
                                         <td>
-                                            <span class="fw-bold">{{ $order->user->fullname }}</span>
-                                            <br>
-                                            <span class="small">
-                                                <a href="{{ route('admin.users.detail', $order->user_id) }}"><span>@</span>{{ $order->user->username }}</a>
-                                            </span>
+                                            @if($order->user)
+                                                <span class="fw-bold">{{ $order->user->fullname }}</span>
+                                                <br>
+                                                <span class="small">
+                                                    <a href="{{ route('admin.users.detail', $order->user_id) }}"><span>@</span>{{ $order->user->username }}</a>
+                                                </span>
+                                            @else
+                                                <span class="fw-bold">{{ $order->guest_name ?? __('Guest') }}</span>
+                                                <span class="badge badge--dark ms-1">@lang('Guest')</span>
+                                                <br>
+                                                <span class="small text-muted">{{ $order->guest_phone }}</span>
+                                            @endif
                                         </td>
                                         <td>{{ '#' . $order->trx }}</td>
 

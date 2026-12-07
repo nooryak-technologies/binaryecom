@@ -245,7 +245,7 @@
             });
 
             $('#sfCartSubtotal').text(curSym + subtotal.toFixed(2) + ' ' + curText);
-            $('#sfCartCheckoutBtn').attr('href', cart[0].url);
+            $('#sfCartCheckoutBtn').attr('href', '{{ route('marketplace.checkout') }}');
         };
 
         window.sfSyncCartUI();

@@ -35,24 +35,27 @@ class OrderController extends Controller
 
         if ($request->status == Status::ORDER_SHIPPED) {
             $order->status = Status::ORDER_SHIPPED;
-            $details       = $product->name . ' product purchase';
-            updateBV($user->id, $product->bv, $details);
+            if ($user) {
+                $details = $product->name . ' product purchase';
+                updateBV($user->id, $product->bv * $order->quantity, $details);
+            }
             $template = 'ORDER_SHIPPED';
         } else {
-            
-            $order->status  = Status::ORDER_CANCELED;
-            $user->balance += $order->total_price;
-            $user->save();
+            $order->status = Status::ORDER_CANCELED;
+            if ($user && ($order->payment_method ?? 'wallet') === 'wallet') {
+                $user->balance += $order->total_price;
+                $user->save();
 
-            $transaction               = new Transaction();
-            $transaction->user_id      = $order->user_id;
-            $transaction->amount       = $order->total_price;
-            $transaction->post_balance = $user->balance;
-            $transaction->charge       = 0;
-            $transaction->trx_type     = '+';
-            $transaction->details      = $product->name . ' Order cancel';
-            $transaction->trx          = $order->trx;
-            $transaction->save();
+                $transaction               = new Transaction();
+                $transaction->user_id      = $order->user_id;
+                $transaction->amount       = $order->total_price;
+                $transaction->post_balance = $user->balance;
+                $transaction->charge       = 0;
+                $transaction->trx_type     = '+';
+                $transaction->details      = $product->name . ' Order cancel';
+                $transaction->trx          = $order->trx;
+                $transaction->save();
+            }
 
             $product->quantity += $order->quantity;
             $product->save();
@@ -62,13 +65,15 @@ class OrderController extends Controller
 
         $order->save();
 
-        notify($user, $template, [
-            'product_name' => $product->name,
-            'quantity'     => $request->quantity,
-            'price'        => showAmount($product->price, currencyFormat: false),
-            'total_price'  => showAmount($order->total_price, currencyFormat: false),
-            'trx'          => $order->trx,
-        ]);
+        if ($user) {
+            notify($user, $template, [
+                'product_name' => $product->name,
+                'quantity'     => $order->quantity,
+                'price'        => showAmount($order->price, currencyFormat: false),
+                'total_price'  => showAmount($order->total_price, currencyFormat: false),
+                'trx'          => $order->trx,
+            ]);
+        }
 
         $notify[] = ['success', 'Product status updated successfully'];
         return back()->withNotify($notify);

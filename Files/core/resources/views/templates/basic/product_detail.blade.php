@@ -136,7 +136,7 @@
 
                 <!-- Extra Fast Shipping Dark-Green Buy Now Box -->
                 @if ($product->quantity > 0)
-                    <div class="sf-fast-ship-box mb-2 purchaseBtn" data-id="{{ $product->id }}" data-name="{{ $product->name }}" style="cursor:pointer;">
+                    <div class="sf-fast-ship-box mb-2" id="pdBuyNowBox" data-id="{{ $product->id }}" style="cursor:pointer;">
                         <div class="sf-fast-ship-top">
                             <span class="sf-pulse-dot"></span>
                             <span>⚡ @lang('EXTRA FAST SHIPPING ON PREPAID ORDERS')</span>
@@ -329,15 +329,14 @@
         notify('success', 'Coupon code ' + code + ' copied!');
     });
 
-    // Purchase modal
-    $('.purchaseBtn').on('click', function() {
-        var modal = $('#purchaseModal');
-        var qty = $('.cart-count').val() || 1;
-        modal.find('.p_name').text($(this).data('name'));
-        modal.find('.p_qty').text(qty);
-        modal.find('[name=quantity]').val(qty);
-        modal.find('[name=product_id]').val($(this).data('id'));
-        new bootstrap.Modal(document.getElementById('purchaseModal')).show();
+    // Direct Buy Now -> Checkout page (works for both Guest & Logged-in users with variant + coupons)
+    $('#pdBuyNowBox').on('click', function() {
+        var qty = parseInt($('.cart-count').val(), 10) || 1;
+        var url = '{{ route('marketplace.checkout') }}' +
+            '?product_id=' + $(this).data('id') +
+            '&variant=' + encodeURIComponent(selectedVariant) +
+            '&qty=' + qty;
+        window.location.href = url;
     });
 })(jQuery);
 </script>
