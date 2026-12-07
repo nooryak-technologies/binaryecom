@@ -29,7 +29,7 @@
             </div>
 
             <div class="sf-shop-banner-slider-wrap">
-                <button type="button" class="sf-circle-arrow flex-shrink-0" onclick="document.getElementById('sfShopCircleCats').scrollBy({left:-220,behavior:'smooth'})">
+                <button type="button" class="sf-circle-arrow flex-shrink-0 d-none d-lg-inline-flex" onclick="document.getElementById('sfShopCircleCats').scrollBy({left:-220,behavior:'smooth'})">
                     <i class="las la-angle-left"></i>
                 </button>
 
@@ -53,7 +53,7 @@
                     @endforeach
                 </div>
 
-                <button type="button" class="sf-circle-arrow flex-shrink-0" onclick="document.getElementById('sfShopCircleCats').scrollBy({left:220,behavior:'smooth'})">
+                <button type="button" class="sf-circle-arrow flex-shrink-0 d-none d-lg-inline-flex" onclick="document.getElementById('sfShopCircleCats').scrollBy({left:220,behavior:'smooth'})">
                     <i class="las la-angle-right"></i>
                 </button>
             </div>
