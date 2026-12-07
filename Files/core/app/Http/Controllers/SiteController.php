@@ -202,6 +202,7 @@ class SiteController extends Controller
 
     public function marketplace()
     {
+        Frontend::ensureMarketplaceDefaults();
         $pageTitle = "Marketplace";
         $categories = Category::active()
             ->withCount(['products' => function ($q) {

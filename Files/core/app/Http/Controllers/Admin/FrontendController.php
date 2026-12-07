@@ -62,6 +62,9 @@ class FrontendController extends Controller
 
     public function frontendSections($key)
     {
+        if (in_array($key, ['marketplace_banner', 'newsletter'])) {
+            Frontend::ensureMarketplaceDefaults();
+        }
         $section = @getPageSections()->$key;
         abort_if(!$section || !$section->builder,404);
         $content = Frontend::where('data_keys', $key . '.content')->where('tempname',activeTemplateName())->orderBy('id','desc')->first();

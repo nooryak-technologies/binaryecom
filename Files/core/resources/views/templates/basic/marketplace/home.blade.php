@@ -41,7 +41,7 @@
                                         @else
                                             <h2 class="sf-hero-title">{{ __(@$slide->data_values->heading) }}</h2>
                                         @endif
-                                        <a href="{{ @$slide->data_values->button_link ?: route('marketplace.shop') }}" class="sf-btn-green">
+                                        <a href="{{ @$slide->data_values->button_link ? (str_starts_with($slide->data_values->button_link, 'http') ? $slide->data_values->button_link : url($slide->data_values->button_link)) : route('marketplace.shop') }}" class="sf-btn-green">
                                             {{ __(@$slide->data_values->button_text ?: 'Shop Now') }}
                                         </a>
                                     </div>
@@ -94,20 +94,20 @@
             <div class="col-lg-4">
                 <div class="sf-promo-stack">
                     <div class="sf-promo-card">
-                        <img src="{{ @$mpBanner->data_values->promo_one_image ? frontendImage('marketplace_banner', @$mpBanner->data_values->promo_one_image, '600x300') : 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=600&q=80' }}" alt="Promo 1" class="sf-promo-card-bg">
+                        <img src="{{ @$mpBanner->data_values->promo_one_image ? frontendImage('marketplace_banner', @$mpBanner->data_values->promo_one_image, '600x300') : asset('assets/images/frontend/marketplace_banner/promo_one.jpg') }}" alt="Promo 1" class="sf-promo-card-bg">
                         <div class="sf-promo-card-content">
                             <h4>{{ __(@$mpBanner->data_values->promo_one_title ?? 'GET 20% DISCOUNT') }}</h4>
-                            <a href="{{ @$mpBanner->data_values->promo_one_link ?: route('marketplace.shop', 6) }}" class="sf-btn-navy">
+                            <a href="{{ @$mpBanner->data_values->promo_one_link ? (str_starts_with($mpBanner->data_values->promo_one_link, 'http') ? $mpBanner->data_values->promo_one_link : url($mpBanner->data_values->promo_one_link)) : route('marketplace.shop', 6) }}" class="sf-btn-navy">
                                 @lang('Explore More') <i class="las la-arrow-right"></i>
                             </a>
                         </div>
                     </div>
 
                     <div class="sf-promo-card">
-                        <img src="{{ @$mpBanner->data_values->promo_two_image ? frontendImage('marketplace_banner', @$mpBanner->data_values->promo_two_image, '600x300') : 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&q=80' }}" alt="Promo 2" class="sf-promo-card-bg">
+                        <img src="{{ @$mpBanner->data_values->promo_two_image ? frontendImage('marketplace_banner', @$mpBanner->data_values->promo_two_image, '600x300') : asset('assets/images/frontend/marketplace_banner/promo_two.jpg') }}" alt="Promo 2" class="sf-promo-card-bg">
                         <div class="sf-promo-card-content">
                             <h4>{{ __(@$mpBanner->data_values->promo_two_title ?? 'GET 10% DISCOUNT') }}</h4>
-                            <a href="{{ @$mpBanner->data_values->promo_two_link ?: route('marketplace.shop', 2) }}" class="sf-btn-navy">
+                            <a href="{{ @$mpBanner->data_values->promo_two_link ? (str_starts_with($mpBanner->data_values->promo_two_link, 'http') ? $mpBanner->data_values->promo_two_link : url($mpBanner->data_values->promo_two_link)) : route('marketplace.shop', 2) }}" class="sf-btn-navy">
                                 @lang('Explore More') <i class="las la-arrow-right"></i>
                             </a>
                         </div>
@@ -181,11 +181,11 @@
                 <div class="sf-side-promo">
                     <div>
                         <h4>{{ __(@$mpBanner->data_values->side_promo_title ?? 'Get 5% Discount') }}</h4>
-                        <a href="{{ @$mpBanner->data_values->side_promo_link ?: route('marketplace.shop') }}" class="sf-btn-orange-sm">
+                        <a href="{{ @$mpBanner->data_values->side_promo_link ? (str_starts_with($mpBanner->data_values->side_promo_link, 'http') ? $mpBanner->data_values->side_promo_link : url($mpBanner->data_values->side_promo_link)) : route('marketplace.shop') }}" class="sf-btn-orange-sm">
                             @lang('Shop') <i class="las la-caret-right"></i>
                         </a>
                     </div>
-                    <img src="{{ @$mpBanner->data_values->side_promo_image ? frontendImage('marketplace_banner', @$mpBanner->data_values->side_promo_image, '400x400') : 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=360&q=80' }}" alt="Discount" class="sf-side-promo-img">
+                    <img src="{{ @$mpBanner->data_values->side_promo_image ? frontendImage('marketplace_banner', @$mpBanner->data_values->side_promo_image, '400x400') : asset('assets/images/frontend/marketplace_banner/side_promo.jpg') }}" alt="Discount" class="sf-side-promo-img">
                 </div>
             </div>
 
