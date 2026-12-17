@@ -787,21 +787,9 @@ function treeComission($id, $amount, $details)
 
             $posUser = User::find($posid);
             if ($posUser->plan_id != 0) {
-
-                $posUser->balance          += $amount;
                 $posUser->total_binary_com += $amount;
                 $posUser->save();
-
-                $transaction               = new Transaction();
-                $transaction->amount       = $posUser->id;
-                $transaction->user_id      = $amount;
-                $transaction->charge       = 0;
-                $transaction->trx_type     = '+';
-                $transaction->details      = $details;
-                $transaction->remark       = 'binary_commission';
-                $transaction->trx          = getTrx();
-                $transaction->post_balance = $posUser->balance;
-                $transaction->save();
+                creditCommissionWithRepurchaseSplit($posUser, (float) $amount, 'binary_commission', $details);
             }
             $id = $posid;
         } else {
@@ -819,23 +807,13 @@ function referralComission($user_id, $details)
         $plan = Plan::find($refer->plan_id);
         if ($plan) {
             $amount                = $plan->ref_com;
-            $refer->balance       += $amount;
             $refer->total_ref_com += $amount;
             $refer->save();
 
-            $transaction               = new Transaction();
-            $transaction->user_id      = $refer->id;
-            $transaction->amount       = $amount;
-            $transaction->charge       = 0;
-            $transaction->trx_type     = '+';
-            $transaction->details      = $details;
-            $transaction->remark       = 'referral_commission';
-            $transaction->trx          = getTrx();
-            $transaction->post_balance = $refer->balance;
-            $transaction->save();
+            $trxCode = creditCommissionWithRepurchaseSplit($refer, (float) $amount, 'referral_commission', $details);
 
             notify($refer, 'REFERRAL_COMMISSION', [
-                'trx'          => $transaction->trx,
+                'trx'          => $trxCode,
                 'amount'       => showAmount($amount, currencyFormat: false),
                 'username'     => $user->username,
                 'post_balance' => showAmount($refer->balance, currencyFormat: false),
@@ -853,4 +831,118 @@ function createBVLog($user_id, $lr, $amount, $details)
     $bvlog->trx_type = '-';
     $bvlog->details  = $details;
     $bvlog->save();
+}
+
+if (!function_exists('creditCommissionWithRepurchaseSplit')) {
+    function creditCommissionWithRepurchaseSplit($user, float $amount, string $remark, string $details, ?string $trxCode = null): string
+    {
+        $trxCode = $trxCode ?: getTrx();
+        $gs      = gs();
+
+        $splitPercent    = ($gs->repurchase_status ?? 0) == 1 ? (float) ($gs->repurchase_split_percent ?? 0) : 0;
+        $repurchaseShare = $splitPercent > 0 ? round(($amount * $splitPercent) / 100, 2) : 0;
+        $mainShare       = round($amount - $repurchaseShare, 2);
+
+        $user->balance            += $mainShare;
+        $user->repurchase_balance += $repurchaseShare;
+        $user->save();
+
+        if ($mainShare > 0) {
+            $transaction               = new \App\Models\Transaction();
+            $transaction->user_id      = $user->id;
+            $transaction->amount       = $mainShare;
+            $transaction->charge       = 0;
+            $transaction->trx_type     = '+';
+            $transaction->details      = $details;
+            $transaction->remark       = $remark;
+            $transaction->trx          = $trxCode;
+            $transaction->post_balance = $user->balance;
+            $transaction->save();
+        }
+
+        if ($repurchaseShare > 0) {
+            $rTrx               = new \App\Models\Transaction();
+            $rTrx->user_id      = $user->id;
+            $rTrx->amount       = $repurchaseShare;
+            $rTrx->charge       = 0;
+            $rTrx->trx_type     = '+';
+            $rTrx->details      = $details . ' (Repurchase Wallet ' . $splitPercent . '%)';
+            $rTrx->remark       = 'repurchase_wallet_split';
+            $rTrx->trx          = $trxCode;
+            $rTrx->post_balance = $user->repurchase_balance;
+            $rTrx->save();
+        }
+
+        return $trxCode;
+    }
+}
+
+if (!function_exists('processRepurchaseRewards')) {
+    function processRepurchaseRewards(\App\Models\Order $order): void
+    {
+        $gs = gs();
+        if (($gs->repurchase_status ?? 0) != 1 || !$order->user || $order->total_price <= 0) {
+            return;
+        }
+
+        $buyer = $order->user;
+        $hasPriorOrders = \App\Models\Order::where('user_id', $buyer->id)
+            ->where('id', '!=', $order->id)
+            ->where('status', \App\Constants\Status::ORDER_SHIPPED)
+            ->exists();
+
+        if (!$order->is_repurchase && $buyer->plan_id == 0 && !$hasPriorOrders) {
+            return;
+        }
+
+        // 1. Self-Repurchase Cashback into Repurchase Wallet
+        $cashbackPct = (float) ($gs->repurchase_cashback_percent ?? 0);
+        if ($cashbackPct > 0) {
+            $cashback = round(($order->total_price * $cashbackPct) / 100, 2);
+            if ($cashback > 0) {
+                $buyer->repurchase_balance += $cashback;
+                $buyer->save();
+
+                $trx               = new \App\Models\Transaction();
+                $trx->user_id      = $buyer->id;
+                $trx->amount       = $cashback;
+                $trx->charge       = 0;
+                $trx->trx_type     = '+';
+                $trx->details      = 'Self-repurchase cashback (' . $cashbackPct . '%) on order #' . $order->trx;
+                $trx->remark       = 'repurchase_cashback';
+                $trx->trx          = getTrx();
+                $trx->post_balance = $buyer->repurchase_balance;
+                $trx->save();
+            }
+        }
+
+        // 2. Multi-Level Sponsor Repurchase Commissions (Levels 1-3)
+        $levels  = [
+            1 => (float) ($gs->repurchase_level_1 ?? 0),
+            2 => (float) ($gs->repurchase_level_2 ?? 0),
+            3 => (float) ($gs->repurchase_level_3 ?? 0),
+        ];
+        $current = $buyer;
+        foreach ($levels as $lvl => $pct) {
+            if (!$current->ref_by) {
+                break;
+            }
+            $sponsor = \App\Models\User::find($current->ref_by);
+            if (!$sponsor) {
+                break;
+            }
+            if ($pct > 0) {
+                $bonus = round(($order->total_price * $pct) / 100, 2);
+                if ($bonus > 0) {
+                    creditCommissionWithRepurchaseSplit(
+                        $sponsor,
+                        $bonus,
+                        'repurchase_level_commission',
+                        'Level ' . $lvl . ' repurchase bonus (' . $pct . '%) from ' . $buyer->username . ' (#' . $order->trx . ')'
+                    );
+                }
+            }
+            $current = $sponsor;
+        }
+    }
 }

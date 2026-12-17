@@ -109,27 +109,39 @@ class CronController extends Controller
                 $bonus = $pair * $generalSetting->bv_price;
 
                 $payment = User::find($uex->user_id);
-                $payment->balance += $bonus;
-                $payment->save();
+                if (!$payment) {
+                    continue;
+                }
+
+                // Optional Monthly Minimum Repurchase BV Qualification
+                if (($generalSetting->repurchase_status ?? 0) == 1 && (int) ($generalSetting->repurchase_min_bv ?? 0) > 0) {
+                    $monthlyBv = \App\Models\Order::where('user_id', $payment->id)
+                        ->where('status', Status::ORDER_SHIPPED)
+                        ->whereMonth('created_at', now()->month)
+                        ->whereYear('created_at', now()->year)
+                        ->with('product')
+                        ->get()
+                        ->sum(fn($o) => ($o->product->bv ?? 0) * $o->quantity);
+
+                    if ($monthlyBv < (int) $generalSetting->repurchase_min_bv) {
+                        continue;
+                    }
+                }
+
+                $trxCode = creditCommissionWithRepurchaseSplit(
+                    $payment,
+                    (float) $bonus,
+                    'binary_commission',
+                    'Paid ' . showAmount($bonus) . ' For ' . $pair * $generalSetting->total_bv . ' BV.'
+                );
 
                 $user = $payment;
-
-                $trx = new Transaction();
-                $trx->user_id = $payment->id;
-                $trx->amount = $bonus;
-                $trx->charge = 0;
-                $trx->trx_type = '+';
-                $trx->post_balance = $payment->balance;
-                $trx->remark = 'binary_commission';
-                $trx->trx = getTrx();
-                $trx->details = 'Paid ' . showAmount($bonus) . ' For ' . $pair * $generalSetting->total_bv . ' BV.';
-                $trx->save();
 
                 notify($user, 'MATCHING_BONUS', [
                     'amount' => showAmount($bonus,currencyFormat:false),
                     'paid_bv' => $pair * $generalSetting->total_bv,
                     'post_balance' => showAmount($payment->balance,currencyFormat:false),
-                    'trx' =>  $trx->trx,
+                    'trx' =>  $trxCode,
                 ]);
 
                 $paidbv = $pair * $generalSetting->total_bv;

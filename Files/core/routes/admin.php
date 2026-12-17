@@ -90,6 +90,8 @@ Route::middleware('admin')->group(function () {
 
         // matching bonus
         Route::post('matching-bonus/update', 'matchingUpdate')->name('matching-bonus.update');
+        // repurchase settings
+        Route::post('repurchase/update', 'repurchaseUpdate')->name('repurchase.update');
     });
 
     // Deposit Gateway

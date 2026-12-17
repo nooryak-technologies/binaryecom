@@ -208,6 +208,75 @@
             </div>
         </div>
     </div>
+
+    <div class="row mt-4">
+        <div class="col-lg-12 mb-30">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title m-0">@lang('Repurchase & Shopping Wallet Settings')</h4>
+                </div>
+                <form action="{{ route('admin.users.repurchase.update') }}" method="post">
+                    @csrf
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="form-group col-md-4">
+                                <label>@lang('Repurchase System')</label>
+                                <select class="form-control" name="repurchase_status">
+                                    <option value="1" @selected(gs('repurchase_status') == 1)>@lang('Enabled')</option>
+                                    <option value="0" @selected(gs('repurchase_status') == 0)>@lang('Disabled')</option>
+                                </select>
+                            </div>
+                            <div class="form-group col-md-4">
+                                <label>@lang('Commission Split to Repurchase Wallet (%)')</label>
+                                <div class="input-group">
+                                    <input class="form-control" name="repurchase_split_percent" type="number" step="any" min="0" max="90" value="{{ getAmount(gs('repurchase_split_percent')) }}" required>
+                                    <span class="input-group-text">%</span>
+                                </div>
+                            </div>
+                            <div class="form-group col-md-4">
+                                <label>@lang('Self-Repurchase Cashback (%)')</label>
+                                <div class="input-group">
+                                    <input class="form-control" name="repurchase_cashback_percent" type="number" step="any" min="0" max="100" value="{{ getAmount(gs('repurchase_cashback_percent')) }}" required>
+                                    <span class="input-group-text">%</span>
+                                </div>
+                            </div>
+                            <div class="form-group col-md-3">
+                                <label>@lang('Level 1 Sponsor Bonus (%)')</label>
+                                <div class="input-group">
+                                    <input class="form-control" name="repurchase_level_1" type="number" step="any" min="0" max="100" value="{{ getAmount(gs('repurchase_level_1')) }}" required>
+                                    <span class="input-group-text">%</span>
+                                </div>
+                            </div>
+                            <div class="form-group col-md-3">
+                                <label>@lang('Level 2 Sponsor Bonus (%)')</label>
+                                <div class="input-group">
+                                    <input class="form-control" name="repurchase_level_2" type="number" step="any" min="0" max="100" value="{{ getAmount(gs('repurchase_level_2')) }}" required>
+                                    <span class="input-group-text">%</span>
+                                </div>
+                            </div>
+                            <div class="form-group col-md-3">
+                                <label>@lang('Level 3 Sponsor Bonus (%)')</label>
+                                <div class="input-group">
+                                    <input class="form-control" name="repurchase_level_3" type="number" step="any" min="0" max="100" value="{{ getAmount(gs('repurchase_level_3')) }}" required>
+                                    <span class="input-group-text">%</span>
+                                </div>
+                            </div>
+                            <div class="form-group col-md-3">
+                                <label>@lang('Monthly Min Repurchase BV (0 = Off)')</label>
+                                <div class="input-group">
+                                    <input class="form-control" name="repurchase_min_bv" type="number" min="0" value="{{ (int) gs('repurchase_min_bv') }}" required>
+                                    <span class="input-group-text">@lang('BV')</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <button class="btn btn--primary w-100 h-45" type="submit">@lang('Update Repurchase Settings')</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 @endsection
 
 @push('script-lib')

@@ -72,6 +72,17 @@
                                     </div>
                                     <i class="las la-wallet fs-3 text-primary"></i>
                                 </label>
+
+                                <label class="d-flex align-items-center justify-content-between p-3 border rounded-3" style="cursor:pointer;">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <input type="radio" name="payment_method" value="repurchase_wallet" class="form-check-input mt-0">
+                                        <div>
+                                            <div class="fw-semibold" style="color:#16324f;">@lang('Pay via Repurchase / Shopping Wallet')</div>
+                                            <small class="text-success fw-semibold">@lang('Available Repurchase Balance'): {{ showAmount($user->repurchase_balance ?? 0) }}</small>
+                                        </div>
+                                    </div>
+                                    <i class="las la-shopping-bag fs-3 text-warning"></i>
+                                </label>
                             @endauth
                         </div>
                     </div>

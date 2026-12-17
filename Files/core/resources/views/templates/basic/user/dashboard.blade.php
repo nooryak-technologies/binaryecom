@@ -105,6 +105,21 @@
                     <div class="dashboard-item">
                         <div class="dashboard-item-header">
                             <div class="header-left">
+                                <h6 class="title">@lang('Repurchase Wallet')</h6>
+                                <h3 class="ammount theme-two">{{ showAmount(auth()->user()->repurchase_balance ?? 0) }}</h3>
+                            </div>
+                            <div class="right-content">
+                                <div class="icon"><i class="las la-shopping-bag"></i></div>
+                            </div>
+                        </div>
+                        <div class="dashboard-item-body">
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-md-6 col-lg-6 col-xl-4">
+                    <div class="dashboard-item">
+                        <div class="dashboard-item-header">
+                            <div class="header-left">
                                 <h6 class="title">
                                     @lang('Current Plan')
                                 </h6>

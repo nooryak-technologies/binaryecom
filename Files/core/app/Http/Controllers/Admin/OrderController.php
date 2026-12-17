@@ -38,18 +38,23 @@ class OrderController extends Controller
             if ($user) {
                 $details = $product->name . ' product purchase';
                 updateBV($user->id, $product->bv * $order->quantity, $details);
+                processRepurchaseRewards($order);
             }
             $template = 'ORDER_SHIPPED';
         } else {
             $order->status = Status::ORDER_CANCELED;
-            if ($user && ($order->payment_method ?? 'wallet') === 'wallet') {
-                $user->balance += $order->total_price;
+            if ($user && in_array($order->payment_method ?? 'wallet', ['wallet', 'repurchase_wallet'])) {
+                if (($order->payment_method ?? 'wallet') === 'repurchase_wallet') {
+                    $user->repurchase_balance += $order->total_price;
+                } else {
+                    $user->balance += $order->total_price;
+                }
                 $user->save();
 
                 $transaction               = new Transaction();
                 $transaction->user_id      = $order->user_id;
                 $transaction->amount       = $order->total_price;
-                $transaction->post_balance = $user->balance;
+                $transaction->post_balance = ($order->payment_method ?? 'wallet') === 'repurchase_wallet' ? $user->repurchase_balance : $user->balance;
                 $transaction->charge       = 0;
                 $transaction->trx_type     = '+';
                 $transaction->details      = $product->name . ' Order cancel';

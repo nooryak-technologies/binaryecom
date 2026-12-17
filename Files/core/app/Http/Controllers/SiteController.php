@@ -444,7 +444,7 @@ class SiteController extends Controller
             'email'            => 'required|email|max:150',
             'phone'            => 'required|string|max:50',
             'shipping_address' => 'required|string|max:500',
-            'payment_method'   => 'required|in:cod,wallet',
+            'payment_method'   => 'required|in:cod,wallet,repurchase_wallet',
             'items'            => 'required|string',
         ]);
 
@@ -455,7 +455,7 @@ class SiteController extends Controller
         }
 
         $user = auth()->user();
-        if ($request->payment_method === 'wallet' && !$user) {
+        if (in_array($request->payment_method, ['wallet', 'repurchase_wallet']) && !$user) {
             $notify[] = ['error', 'Please login to pay with your wallet balance, or choose Cash on Delivery.'];
             return back()->withNotify($notify);
         }
@@ -510,6 +510,11 @@ class SiteController extends Controller
             return back()->withNotify($notify);
         }
 
+        if ($request->payment_method === 'repurchase_wallet' && ($user->repurchase_balance ?? 0) < $grandTotal) {
+            $notify[] = ['error', 'Repurchase Wallet balance is not sufficient.'];
+            return back()->withNotify($notify);
+        }
+
         $trx = getTrx();
 
         if ($request->payment_method === 'wallet') {
@@ -525,7 +530,23 @@ class SiteController extends Controller
             $transaction->details      = 'Marketplace order #' . $trx;
             $transaction->trx          = $trx;
             $transaction->save();
+        } elseif ($request->payment_method === 'repurchase_wallet') {
+            $user->repurchase_balance -= $grandTotal;
+            $user->save();
+
+            $transaction               = new Transaction();
+            $transaction->user_id      = $user->id;
+            $transaction->amount       = $grandTotal;
+            $transaction->post_balance = $user->repurchase_balance;
+            $transaction->charge       = 0;
+            $transaction->trx_type     = '-';
+            $transaction->remark       = 'repurchase_order';
+            $transaction->details      = 'Repurchase Wallet order #' . $trx;
+            $transaction->trx          = $trx;
+            $transaction->save();
         }
+
+        $isRepurchase = $user && ($user->plan_id > 0 || Order::where('user_id', $user->id)->where('status', Status::ORDER_SHIPPED)->exists()) ? 1 : 0;
 
         $remainingDiscount = $totalDiscount;
         foreach ($resolvedItems as $idx => $entry) {
@@ -555,6 +576,7 @@ class SiteController extends Controller
             $order->guest_email      = $request->email;
             $order->guest_phone      = $request->phone;
             $order->shipping_address = $request->shipping_address;
+            $order->is_repurchase    = $isRepurchase;
             $order->trx              = $trx;
             $order->status           = Status::ORDER_PENDING;
             $order->save();

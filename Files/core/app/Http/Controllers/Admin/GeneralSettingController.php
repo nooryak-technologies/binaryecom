@@ -291,4 +291,29 @@ class GeneralSettingController extends Controller
         return back()->withNotify($notify);
 
     }
+
+    public function repurchaseUpdate(Request $request)
+    {
+        $request->validate([
+            'repurchase_split_percent'    => 'required|numeric|min:0|max:90',
+            'repurchase_cashback_percent' => 'required|numeric|min:0|max:100',
+            'repurchase_level_1'          => 'required|numeric|min:0|max:100',
+            'repurchase_level_2'          => 'required|numeric|min:0|max:100',
+            'repurchase_level_3'          => 'required|numeric|min:0|max:100',
+            'repurchase_min_bv'           => 'required|integer|min:0',
+        ]);
+
+        $setting                              = gs();
+        $setting->repurchase_status           = $request->repurchase_status ? Status::ENABLE : Status::DISABLE;
+        $setting->repurchase_split_percent    = $request->repurchase_split_percent;
+        $setting->repurchase_cashback_percent = $request->repurchase_cashback_percent;
+        $setting->repurchase_level_1          = $request->repurchase_level_1;
+        $setting->repurchase_level_2          = $request->repurchase_level_2;
+        $setting->repurchase_level_3          = $request->repurchase_level_3;
+        $setting->repurchase_min_bv           = $request->repurchase_min_bv;
+        $setting->save();
+
+        $notify[] = ['success', 'Repurchase settings updated successfully.'];
+        return back()->withNotify($notify);
+    }
 }

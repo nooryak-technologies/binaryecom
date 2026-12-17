@@ -54,3 +54,19 @@ ALTER TABLE `orders`
   ADD COLUMN IF NOT EXISTS `guest_email` VARCHAR(150) NULL AFTER `guest_name`,
   ADD COLUMN IF NOT EXISTS `guest_phone` VARCHAR(50) NULL AFTER `guest_email`,
   ADD COLUMN IF NOT EXISTS `shipping_address` TEXT NULL AFTER `guest_phone`;
+
+-- 5. Repurchase System columns on users, orders, general_settings
+ALTER TABLE `users`
+  ADD COLUMN IF NOT EXISTS `repurchase_balance` DECIMAL(28,8) NOT NULL DEFAULT 0.00000000 AFTER `balance`;
+
+ALTER TABLE `orders`
+  ADD COLUMN IF NOT EXISTS `is_repurchase` TINYINT(1) NOT NULL DEFAULT 0 AFTER `shipping_address`;
+
+ALTER TABLE `general_settings`
+  ADD COLUMN IF NOT EXISTS `repurchase_status` TINYINT(1) NOT NULL DEFAULT 1,
+  ADD COLUMN IF NOT EXISTS `repurchase_split_percent` DECIMAL(5,2) NOT NULL DEFAULT 10.00,
+  ADD COLUMN IF NOT EXISTS `repurchase_cashback_percent` DECIMAL(5,2) NOT NULL DEFAULT 5.00,
+  ADD COLUMN IF NOT EXISTS `repurchase_level_1` DECIMAL(5,2) NOT NULL DEFAULT 5.00,
+  ADD COLUMN IF NOT EXISTS `repurchase_level_2` DECIMAL(5,2) NOT NULL DEFAULT 3.00,
+  ADD COLUMN IF NOT EXISTS `repurchase_level_3` DECIMAL(5,2) NOT NULL DEFAULT 2.00,
+  ADD COLUMN IF NOT EXISTS `repurchase_min_bv` INT(11) NOT NULL DEFAULT 0;
