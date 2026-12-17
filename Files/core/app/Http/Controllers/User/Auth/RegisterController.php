@@ -133,7 +133,7 @@ class RegisterController extends Controller
         $user->lastname  = $data['lastname'];
         $user->password  = Hash::make($data['password']);
         $user->kv = gs('kv') ? Status::NO : Status::YES;
-        $user->ev = gs('ev') ? Status::NO : Status::YES;
+        $user->ev = Status::YES;
         $user->sv = gs('sv') ? Status::NO : Status::YES;
         $user->ts = Status::DISABLE;
         $user->tv = Status::ENABLE;
